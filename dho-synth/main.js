@@ -843,17 +843,44 @@ function createAudioContext() {
   return new AudioContext();
 }
 
+// The worklet's WASM DSP kernel (built from kernel/ by kernel/build.sh).
+// AudioWorkletGlobalScope can't fetch, so its bytes are fetched here and
+// handed over in processorOptions; null (any failure) leaves the processor
+// on its JS kernel, which does the same work, only slower.
+async function fetchKernelWasm() {
+  try {
+    const response = await fetch('dho-kernel.wasm');
+    return response.ok ? await response.arrayBuffer() : null;
+  } catch (err) {
+    console.warn('dho-kernel.wasm unavailable, using the JS kernel', err);
+    return null;
+  }
+}
+
+// which kernel the worklet reported running: 'wasm', 'js', or null (not yet)
+let dspKernel = null;
+
 async function ensureAudio() {
   if (audioCtx) return;
 
   audioCtx = createAudioContext();
-  await audioCtx.audioWorklet.addModule('dho-processor.js');
+  const [wasmBytes] = await Promise.all([
+    fetchKernelWasm(),
+    audioCtx.audioWorklet.addModule('dho-processor.js'),
+  ]);
 
   workletNode = new AudioWorkletNode(audioCtx, 'dho-processor', {
     numberOfInputs: 0,
     numberOfOutputs: 1,
     outputChannelCount: [2],
+    processorOptions: { wasmBytes },
   });
+  workletNode.port.onmessage = (event) => {
+    if (event.data && event.data.type === 'kernel') {
+      dspKernel = event.data.kernel;
+      console.info(`dho-processor: ${dspKernel} DSP kernel @ ${audioCtx.sampleRate} Hz`);
+    }
+  };
 
   analyser = audioCtx.createAnalyser();
   analyser.fftSize = 2048;
@@ -1175,6 +1202,7 @@ function buildPlanes() {
     startAudio,
     strikeAt,
     currentEngineType,
+    currentKernel: () => dspKernel,
     getWorkletNode: () => workletNode,
     getAudioContext: () => audioCtx,
   };
