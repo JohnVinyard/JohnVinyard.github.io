@@ -412,6 +412,55 @@
     #motion-debug .err { color: var(--error); font-weight: 600; }
     #motion-debug .strike { color: var(--rust); }
     #motion-debug .stats { color: var(--muted); }
+
+    /* Loading overlay for a `uri=` share link (main.js's showShareLoading):
+       covers the page, which is inert underneath, until the instrument is
+       fetched -- or says why it couldn't be. */
+    #share-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(244, 237, 225, 0.88);
+    }
+    #share-loading[hidden] { display: none; }
+    #share-loading .card {
+      max-width: 26rem;
+      width: 100%;
+      padding: 24px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      text-align: center;
+      color: var(--text);
+    }
+    #share-loading h2 { margin: 12px 0 4px; font-size: 1.1rem; }
+    #share-loading .source {
+      color: var(--muted);
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+    #share-loading .spinner {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      animation: share-spin 0.9s linear infinite;
+    }
+    @keyframes share-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #share-loading .spinner { animation: share-pulse 1.6s ease-in-out infinite; }
+      @keyframes share-pulse { 50% { opacity: 0.4; } }
+    }
+    #share-loading .detail { color: var(--error); font-size: 0.85rem; overflow-wrap: anywhere; }
+    #share-loading.failed .spinner { display: none; }
+    #share-loading.failed h2 { color: var(--error); }
+    #share-loading button { margin-top: 12px; background: var(--accent); color: var(--accent-ink); }
   </style>
 </head>
 <body>
@@ -564,6 +613,16 @@
     <div id="motion-status"></div>
     <!-- temporary debug log (motion-mode.js), newest first -->
     <div id="motion-debug"></div>
+  </div>
+
+  <div id="share-loading" role="alertdialog" aria-modal="true" aria-labelledby="share-loading-title" hidden>
+    <div class="card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 id="share-loading-title" aria-live="polite">Loading instrument&hellip;</h2>
+      <div class="source" id="share-loading-source"></div>
+      <p class="detail" id="share-loading-detail"></p>
+      <button id="share-loading-continue" hidden>Continue with a random instrument</button>
+    </div>
   </div>
 
   <script src="main.js"></script>
