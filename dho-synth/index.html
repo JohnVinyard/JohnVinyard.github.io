@@ -302,12 +302,18 @@
       padding: 12px;
       border-radius: 12px;
       background: color-mix(in srgb, var(--bg) 85%, transparent);
+      max-height: calc(100% - 80px);
+      overflow-y: auto;
     }
     #ar-panel label { display: flex; flex-direction: column; font-size: 0.85em; }
     #ar-status { font-size: 0.8em; color: var(--muted); }
     #ar-status:empty { display: none; }
-    #ar-event { display: flex; gap: 2px; height: 48px; align-items: flex-end; }
-    .ar-event-cell {
+    .ar-toggles { display: flex; gap: 6px; }
+    .ar-toggles button { flex: 1; }
+    .ar-section { font-size: 0.75em; color: var(--muted); margin-top: 4px; }
+    .ar-bars { display: flex; gap: 2px; height: 40px; align-items: flex-end; }
+    .ar-bars.small { height: 20px; }
+    .ar-bar {
       flex: 1;
       height: 100%;
       display: flex;
@@ -316,7 +322,8 @@
       border-radius: 3px;
       overflow: hidden;
     }
-    .ar-event-cell > div { width: 100%; height: 0; background: var(--accent); }
+    .ar-bar > div { width: 100%; height: 0; background: var(--accent); }
+    .ar-bar.mod > div, #ar-fingers .ar-bar > div { background: var(--mustard); }
     #ar-meter {
       position: relative;
       height: 10px;
@@ -623,7 +630,12 @@
     <button id="ar-exit">Exit AR Mode</button>
     <div id="ar-panel">
       <div id="ar-status"></div>
-      <div id="ar-event"></div>
+      <div class="ar-toggles">
+        <button id="ar-swap" title="Shortcut: S"></button>
+        <button id="ar-mod-target" title="Shortcut: M"></button>
+      </div>
+      <div class="ar-section">Trigger hand &middot; last strike</div>
+      <div id="ar-event" class="ar-bars"></div>
       <div id="ar-meter"><div id="ar-meter-fill"></div></div>
       <label>Threshold <span id="ar-threshold-label"></span>
         <input id="ar-threshold" type="range" min="0.005" max="0.5" step="0.005" value="0.1" />
@@ -637,7 +649,15 @@
       <label>Strike gain <span id="ar-gain-label"></span>
         <input id="ar-gain" type="range" min="0" max="30" step="0.5" value="8" />
       </label>
-      <button id="ar-reshuffle">New projection</button>
+      <div class="ar-section">Mod hand &middot; finger openness (thumb&rarr;pinky)</div>
+      <div id="ar-fingers" class="ar-bars small"></div>
+      <div class="ar-section">Layer 1 / layer 2 modulation</div>
+      <div id="ar-mod1" class="ar-bars small"></div>
+      <div id="ar-mod2" class="ar-bars small"></div>
+      <label>Mod gain <span id="ar-mod-gain-label"></span>
+        <input id="ar-mod-gain" type="range" min="0" max="4" step="0.05" value="1.6" />
+      </label>
+      <button id="ar-reshuffle">New projections</button>
     </div>
   </div>
 
