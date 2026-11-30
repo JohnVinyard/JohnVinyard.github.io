@@ -8,6 +8,10 @@
 //     n1 layer-1 nodes, rectified (relu) -- the strike's spatial pattern;
 //   - the delta's *norm* (x gain) sets how hard it is.
 // A refractory period after each strike suppresses near-duplicate events.
+// Each event also kicks a decaying 'excite' envelope with the same pattern,
+// so the continuous excitation modes (sustained, bow/pulse, wind/noise, and
+// a trained resonator's learned noise/bow mix) -- which only respond to
+// held 'excite' weights, never to strikes -- get driven too.
 //
 // MOD HAND: continuously drives either damping or tension-mod (toggled), on
 // both layers. Each finger gets an "openness" in [0, 1] -- 0 when curled
@@ -47,6 +51,8 @@ const config = {
   maxNorm: 1.0, // ||delta|| above this is treated as a tracking glitch
   refractoryMs: 150, // dead time after a strike
   gain: 8, // peak strike weight = ||delta|| * gain
+  exciteLevel: 1, // excite envelope peak, relative to the strike's weights
+  exciteDecayMs: 300, // excite envelope time constant (exp decay)
   modGain: 1.6, // peak mod weight with the hand fully open (UI planes peak at 1.6)
   modSmoothing: 0.5, // EMA factor on finger openness, 0 = none
   modTarget: 'dampen', // 'dampen' | 'tensionmod' (worklet message types)
@@ -201,6 +207,8 @@ export async function startAR(overlayEl) {
     ['#ar-max', 'maxNorm', (v) => v.toFixed(2)],
     ['#ar-refractory', 'refractoryMs', (v) => `${Math.round(v)} ms`],
     ['#ar-gain', 'gain', (v) => v.toFixed(1)],
+    ['#ar-excite-level', 'exciteLevel', (v) => v.toFixed(2)],
+    ['#ar-excite-decay', 'exciteDecayMs', (v) => `${Math.round(v)} ms`],
     ['#ar-mod-gain', 'modGain', (v) => v.toFixed(2)],
   ];
   function updateMeterMarks() {
@@ -232,7 +240,39 @@ export async function startAR(overlayEl) {
   teardowns.push(() => {
     zeroMod('dampen');
     zeroMod('tensionmod');
+    bridge.getWorkletNode()?.port.postMessage({ type: 'excite', weights: new Array(bridge.state.n1).fill(0) });
   });
+
+  // --- excite envelope --------------------------------------------------
+  // Per-node, decays exponentially every animation frame; a new event
+  // raises each node to at least its new level (max, not sum, so rapid
+  // retriggers don't pile up). Sent every frame while non-zero, then one
+  // final all-zero message.
+  let exciteEnv = new Float32Array(0);
+  let exciteActive = false;
+  let lastTick = performance.now();
+  function tickExcite(now) {
+    const dt = now - lastTick;
+    lastTick = now;
+    if (!exciteActive) return;
+    const k = Math.exp(-dt / Math.max(1, config.exciteDecayMs));
+    let peak = 0;
+    for (let j = 0; j < exciteEnv.length; j++) {
+      exciteEnv[j] *= k;
+      peak = Math.max(peak, exciteEnv[j]);
+    }
+    if (peak < 1e-3) {
+      exciteEnv.fill(0);
+      exciteActive = false;
+    }
+    bridge.getWorkletNode()?.port.postMessage({ type: 'excite', weights: Array.from(exciteEnv) });
+  }
+  function kickExcite(weights) {
+    for (let j = 0; j < exciteEnv.length; j++) {
+      exciteEnv[j] = Math.max(exciteEnv[j], weights[j] * config.exciteLevel);
+    }
+    exciteActive = config.exciteLevel > 0;
+  }
 
   // --- toggles ----------------------------------------------------------
   const modBtn = $('#ar-mod-target');
@@ -280,6 +320,8 @@ export async function startAR(overlayEl) {
     n2 = bridge.state.n2;
     matrix = randomProjection(n1, VEC_DIM);
     patterns = fingerPatterns(n1 + n2);
+    exciteEnv = new Float32Array(n1);
+    exciteActive = true; // flush a zero message at the new size
     eventBars = makeBars($('#ar-event'), n1, 'ar-bar');
     modBars1 = makeBars($('#ar-mod1'), n1, 'ar-bar mod');
     modBars2 = makeBars($('#ar-mod2'), n2, 'ar-bar mod');
@@ -302,6 +344,7 @@ export async function startAR(overlayEl) {
     for (let j = 0; j < n1; j++) weights[j] *= scale;
 
     bridge.getWorkletNode()?.port.postMessage({ type: 'strike', weights });
+    kickExcite(weights);
     setBars(eventBars, weights, Math.max(...weights));
     return true;
   }
@@ -384,6 +427,7 @@ export async function startAR(overlayEl) {
   function frame() {
     rafHandle = requestAnimationFrame(frame);
     if (bridge.state.n1 !== n1 || bridge.state.n2 !== n2) rebuildProjections();
+    tickExcite(performance.now());
     if (video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
 
