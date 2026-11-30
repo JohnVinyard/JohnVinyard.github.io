@@ -6,7 +6,12 @@
 // which rejects tracking glitches), a strike fires:
 //   - the delta's *direction* goes through a fixed random matrix onto the
 //     n1 layer-1 nodes, rectified (relu) -- the strike's spatial pattern;
-//   - the delta's *norm* (x gain) sets how hard it is.
+//   - the delta's *norm* (x gain) sets how hard it is: the strike's
+//     weights are scaled to *sum* to norm * gain. A click on the energy
+//     plane is a tent whose weights sum to 1.6 (STRIKE_PEAK in main.js);
+//     normalizing the sum rather than the peak keeps a random pattern,
+//     which spreads over roughly half the nodes, from delivering many
+//     times a click's energy -- more so the larger n1 is.
 // A refractory period after each strike suppresses near-duplicate events.
 // Each event also kicks a decaying 'excite' envelope with the same pattern,
 // so the continuous excitation modes (sustained, bow/pulse, wind/noise, and
@@ -50,7 +55,7 @@ const config = {
   threshold: 0.1, // min ||delta|| to fire a strike
   maxNorm: 1.0, // ||delta|| above this is treated as a tracking glitch
   refractoryMs: 150, // dead time after a strike
-  gain: 8, // peak strike weight = ||delta|| * gain
+  gain: 5, // sum of strike weights = ||delta|| * gain (a click sums to 1.6)
   exciteLevel: 1, // excite envelope peak, relative to the strike's weights
   exciteDecayMs: 300, // excite envelope time constant (exp decay)
   modGain: 1.6, // peak mod weight with the hand fully open (UI planes peak at 1.6)
@@ -331,16 +336,16 @@ export async function startAR(overlayEl) {
 
   function trigger(delta, norm) {
     const weights = new Array(n1);
-    let peak = 0;
+    let total = 0;
     for (let j = 0; j < n1; j++) {
       const row = matrix[j];
       let s = 0;
       for (let k = 0; k < VEC_DIM; k++) s += row[k] * delta[k];
       weights[j] = Math.max(0, s);
-      peak = Math.max(peak, weights[j]);
+      total += weights[j];
     }
-    if (peak <= 0) return false;
-    const scale = (norm * config.gain) / peak;
+    if (total <= 0) return false;
+    const scale = (norm * config.gain) / total;
     for (let j = 0; j < n1; j++) weights[j] *= scale;
 
     bridge.getWorkletNode()?.port.postMessage({ type: 'strike', weights });
