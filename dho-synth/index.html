@@ -336,6 +336,9 @@
     }
     #ar-meter-fill { height: 100%; width: 0; background: var(--accent); }
     #ar-meter-fill.refractory { background: var(--muted); }
+    #ar-meter.no-threshold::after { display: none; }
+    #ar-event-controls, #ar-bow-controls { display: flex; flex-direction: column; gap: 8px; }
+    #ar-event-controls[hidden], #ar-bow-controls[hidden] { display: none; }
 
     /* Full-screen touch overlay (fullscreen-mode.js): a 2D canvas rendering
        of the same five control rows as a donut-wedge diagram -- bigger,
@@ -624,27 +627,34 @@
         <button id="ar-swap" title="Shortcut: S"></button>
         <button id="ar-mod-target" title="Shortcut: M"></button>
       </div>
-      <div class="ar-section">Trigger hand &middot; last strike</div>
+      <div class="ar-section">Trigger hand &middot; <span id="ar-drive-mode"></span> (follows the excitation mode)</div>
       <div id="ar-event" class="ar-bars"></div>
       <div id="ar-meter"><div id="ar-meter-fill"></div></div>
-      <label>Threshold <span id="ar-threshold-label"></span>
-        <input id="ar-threshold" type="range" min="0.005" max="0.5" step="0.005" value="0.1" />
-      </label>
       <label>Max (glitch reject) <span id="ar-max-label"></span>
         <input id="ar-max" type="range" min="0.1" max="3" step="0.05" value="1" />
       </label>
-      <label>Refractory period <span id="ar-refractory-label"></span>
-        <input id="ar-refractory" type="range" min="0" max="1000" step="10" value="150" />
-      </label>
-      <label>Strike gain <span id="ar-gain-label"></span>
-        <input id="ar-gain" type="range" min="0" max="15" step="0.25" value="5" />
-      </label>
-      <label>Excite level <span id="ar-excite-level-label"></span>
-        <input id="ar-excite-level" type="range" min="0" max="3" step="0.05" value="1" />
-      </label>
-      <label>Excite decay <span id="ar-excite-decay-label"></span>
-        <input id="ar-excite-decay" type="range" min="20" max="3000" step="10" value="300" />
-      </label>
+      <div id="ar-event-controls">
+        <label>Strike threshold <span id="ar-threshold-label"></span>
+          <input id="ar-threshold" type="range" min="0.005" max="0.5" step="0.005" value="0.1" />
+        </label>
+        <label>Refractory period <span id="ar-refractory-label"></span>
+          <input id="ar-refractory" type="range" min="0" max="1000" step="10" value="150" />
+        </label>
+        <label>Strike gain <span id="ar-gain-label"></span>
+          <input id="ar-gain" type="range" min="0" max="15" step="0.25" value="5" />
+        </label>
+      </div>
+      <div id="ar-bow-controls">
+        <label>Bow gain <span id="ar-bow-gain-label"></span>
+          <input id="ar-bow-gain" type="range" min="0" max="80" step="0.5" value="20" />
+        </label>
+        <label>Bow floor (still-hand jitter) <span id="ar-bow-floor-label"></span>
+          <input id="ar-bow-floor" type="range" min="0" max="0.1" step="0.001" value="0.01" />
+        </label>
+        <label>Bow release <span id="ar-bow-release-label"></span>
+          <input id="ar-bow-release" type="range" min="20" max="2000" step="10" value="250" />
+        </label>
+      </div>
       <div class="ar-section">Mod hand &middot; finger openness (thumb&rarr;pinky)</div>
       <div id="ar-fingers" class="ar-bars small"></div>
       <div class="ar-section">Layer 1 / layer 2 modulation</div>
