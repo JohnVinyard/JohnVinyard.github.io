@@ -223,13 +223,36 @@
       max-width: 900px;
       margin-top: 32px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      /* minmax(0, ...) so a wide child can't stretch its column (a plain 1fr
+         track won't shrink below its content's min width) */
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px;
     }
+    .params-panel > * { min-width: 0; }
     .params-panel .full-width {
       grid-column: 1 / -1;
       overflow-x: auto;
     }
+    @media (max-width: 640px) {
+      .params-panel { grid-template-columns: minmax(0, 1fr); }
+    }
+    .params-panel .matrix-scroll { overflow-x: auto; }
+    .params-panel .matrix-heatmap {
+      display: grid;
+      width: 100%;
+      outline: 1px solid var(--border);
+    }
+    .params-panel .matrix-heatmap > div { aspect-ratio: 1; }
+    .params-panel .matrix-legend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .params-panel .matrix-legend span { flex: 1; height: 6px; border-radius: 3px; }
     .params-panel h3 {
       font-family: 'Quicksand', sans-serif;
       font-size: 0.8rem;

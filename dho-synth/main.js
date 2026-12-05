@@ -1516,23 +1516,47 @@ function renderNodeTable(container, title, nodeParams, showFilter) {
     </table>`;
 }
 
+// Matrices up to this many columns render as a table of numbers; wider
+// ones as a colour-only heatmap that scales to the panel width (values on
+// hover), since dozens of columns of numbers can't fit or be read anyway.
+const MATRIX_NUMERIC_MAX_COLS = 16;
+
+function matrixCellColor(v, lo, hi) {
+  const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+  const hue = 18 + t * 156; // rust (low) -> mustard -> teal (high)
+  // pale tints (high lightness), so --text (now dark ink) stays readable on top
+  return `hsl(${hue},45%,${82 - t * 14}%)`;
+}
+
 function renderMatrix(container, title, matrix, lo, hi, decimals = 2) {
+  const cols = matrix[0]?.length ?? 0;
+  if (cols > MATRIX_NUMERIC_MAX_COLS) {
+    const cells = matrix
+      .map((row, k) => row
+        .map((v, j) => `<div style="background:${matrixCellColor(v, lo, hi)}" title="[${k}, ${j}] ${v.toFixed(decimals)}"></div>`)
+        .join(''))
+      .join('');
+    container.innerHTML = `
+      <h3>${title}</h3>
+      <div class="matrix-heatmap" style="grid-template-columns:repeat(${cols}, 1fr)">${cells}</div>
+      <div class="matrix-legend">${lo.toFixed(2)} <span style="background:linear-gradient(to right, ${
+        [0, 0.25, 0.5, 0.75, 1].map((t) => matrixCellColor(lo + t * (hi - lo), lo, hi)).join(', ')
+      })"></span> ${hi.toFixed(2)}</div>`;
+    return;
+  }
   const cells = matrix
     .map((row) => `
       <tr>${row
-        .map((v) => {
-          const t = (v - lo) / (hi - lo);
-          const hue = 18 + t * 156; // rust (low) -> mustard -> teal (high)
-          // pale tints (high lightness), so --text (now dark ink) stays readable on top
-          return `<td style="background:hsl(${hue},45%,${82 - t * 14}%)">${v.toFixed(decimals)}</td>`;
-        })
+        .map((v) => `<td style="background:${matrixCellColor(v, lo, hi)}">${v.toFixed(decimals)}</td>`)
         .join('')}</tr>`)
     .join('');
   container.innerHTML = `
     <h3>${title}</h3>
-    <table class="matrix">
-      <tbody>${cells}</tbody>
-    </table>`;
+    <div class="matrix-scroll">
+      <table class="matrix">
+        <tbody>${cells}</tbody>
+      </table>
+    </div>`;
 }
 
 function renderParamsPanel(params) {
