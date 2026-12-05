@@ -218,10 +218,36 @@
     #startBtn { background: var(--accent); color: var(--accent-ink); }
     #startBtn:hover { background: var(--accent); filter: brightness(1.08); }
 
+    /* secondary (pill-outline) tab bar inside the Parameters tab */
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      max-width: 900px;
+      margin-top: 20px;
+    }
+    .subtab-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .subtab-btn.active {
+      background: var(--panel-raised);
+      border-color: var(--panel-raised);
+      color: var(--text);
+    }
+    .params-panel[hidden] { display: none; }
     .params-panel {
       width: 100%;
       max-width: 900px;
-      margin-top: 32px;
+      margin-top: 20px;
       display: grid;
       /* minmax(0, ...) so a wide child can't stretch its column (a plain 1fr
          track won't shrink below its content's min width) */
@@ -629,12 +655,24 @@
 
   <div id="tab-params" class="tab-content" hidden>
 
-  <div class="params-panel">
-    <div id="layer1Table" class="full-width"></div>
-    <div id="layer2Table" class="full-width"></div>
+  <div class="subtabs">
+    <button class="subtab-btn active" data-subtab="routers">Routers</button>
+    <button class="subtab-btn" data-subtab="nodes">Node parameters</button>
+    <button class="subtab-btn" data-subtab="reverb">Reverb</button>
+  </div>
+
+  <div id="params-routers" class="params-panel">
     <div id="tensionRouterGrid"></div>
     <div id="forceRouter1Grid"></div>
     <div id="forceRouter2Grid"></div>
+  </div>
+
+  <div id="params-nodes" class="params-panel" hidden>
+    <div id="layer1Table" class="full-width"></div>
+    <div id="layer2Table" class="full-width"></div>
+  </div>
+
+  <div id="params-reverb" class="params-panel" hidden>
     <div id="reverbInfo" class="full-width"></div>
   </div>
 

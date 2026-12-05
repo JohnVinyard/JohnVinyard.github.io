@@ -1709,6 +1709,20 @@ function wireTabs() {
   });
 }
 
+// Sub-tabs within the Parameters tab: each .subtab-btn shows the
+// #params-<data-subtab> panel and hides its siblings.
+function wireParamsSubtabs() {
+  const buttons = document.querySelectorAll('.subtab-btn');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        document.getElementById(`params-${b.dataset.subtab}`).hidden = b !== btn;
+      });
+    });
+  });
+}
+
 // AR mode (ar-mode.js) is a separate ES module, loaded lazily via dynamic
 // import only when actually opened, so its MediaPipe cost is never paid by
 // default. Hand-landmark motion fires strikes, random-projected onto the
@@ -1776,6 +1790,7 @@ function wireMotionMode() {
 
 async function wireControls() {
   wireTabs();
+  wireParamsSubtabs();
   wireARMode();
   wireFullscreenMode();
   wireMotionMode();
