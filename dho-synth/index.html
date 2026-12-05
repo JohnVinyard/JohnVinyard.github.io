@@ -244,6 +244,43 @@
       color: var(--text);
     }
     .params-panel[hidden] { display: none; }
+
+    /* Library tab: saved presets and recorded performances (localStorage) */
+    .library {
+      width: 100%;
+      max-width: 900px;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .library h3 {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 0 8px;
+      font-weight: 600;
+    }
+    .library-note { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
+    .library-note[hidden] { display: none; }
+    .library-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .library-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel);
+    }
+    .library-text { flex: 1; min-width: 12rem; }
+    .library-name { font-weight: 600; overflow-wrap: anywhere; }
+    .library-meta { font-size: 0.75rem; color: var(--muted); }
+    .library-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .library-actions button { padding: 6px 12px; font-size: 0.8rem; background: var(--panel-raised); }
+    .library-actions button.active { background: var(--accent); color: var(--accent-ink); }
+    .library-actions button.danger { color: var(--error); }
+    #recordBtn.recording { background: var(--rust); color: var(--accent-ink); }
     .params-panel {
       width: 100%;
       max-width: 900px;
@@ -563,6 +600,7 @@
   <div class="tabs">
     <button class="tab-btn active" data-tab="play">Play</button>
     <button class="tab-btn" data-tab="params">Parameters</button>
+    <button class="tab-btn" data-tab="library">Library</button>
   </div>
 
   <div id="tab-play" class="tab-content">
@@ -646,6 +684,8 @@
     <button id="startBtn">Start audio</button>
     <button id="randomizeBtn">Randomize</button>
     <button id="shareBtn">Share</button>
+    <button id="savePresetBtn">Save preset</button>
+    <button id="recordBtn">Record</button>
     <button id="enterArBtn">Enter AR Mode</button>
     <button id="enterFullscreenBtn">Full-Screen Play</button>
     <button id="enterMotionBtn">Motion Play</button>
@@ -676,6 +716,23 @@
     <div id="reverbInfo" class="full-width"></div>
   </div>
 
+  </div>
+
+  <div id="tab-library" class="tab-content" hidden>
+    <div class="library">
+      <section>
+        <h3>Presets</h3>
+        <p id="presetEmpty" class="library-note">No presets yet. Use <strong>Save preset</strong> on the Play tab to keep the current instrument.</p>
+        <ul id="presetList" class="library-list"></ul>
+      </section>
+      <section>
+        <h3>Performances</h3>
+        <p class="library-note">A performance is the instrument as it was when recording started, plus every strike/pluck you played (Strike excitation mode, or a trained instrument). Continuous excitation, damping and tension-mod gestures aren't recorded yet.</p>
+        <p id="performanceEmpty" class="library-note">No performances yet. Use <strong>Record</strong> on the Play tab.</p>
+        <ul id="performanceList" class="library-list"></ul>
+      </section>
+      <p id="storageUsage" class="library-note"></p>
+    </div>
   </div>
 
   <div id="ar-overlay" hidden>
