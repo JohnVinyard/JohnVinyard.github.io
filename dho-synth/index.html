@@ -543,6 +543,28 @@
       overflow-y: auto;
       box-shadow: 0 10px 24px -12px rgba(0,0,0,.5);
     }
+    /* Small screens: the controls panel would cover the camera view, so it
+       starts hidden behind a Show/Hide controls button (ar-mode.js), and
+       when shown is capped to the lower part of the screen. On larger
+       screens the button is hidden and the panel always shows. */
+    #ar-panel-toggle {
+      display: none;
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 1;
+      background: var(--bg);
+    }
+    #ar-panel-toggle:hover { background: var(--ink); }
+    @media (max-width: 640px), (max-height: 560px) {
+      #ar-panel-toggle { display: block; }
+      #ar-panel.collapsed { display: none; }
+      #ar-panel { max-height: 55vh; }
+    }
+    @media (max-height: 560px) and (min-width: 641px) {
+      /* landscape phone: tall-and-narrow panel down the left side instead */
+      #ar-panel { top: 76px; max-height: none; }
+    }
     #ar-panel button { color: var(--k); border-color: var(--k); }
     #ar-panel button:hover { background: var(--k); color: var(--paper); }
     #ar-panel label {
@@ -937,7 +959,8 @@
     <video id="ar-video" autoplay playsinline muted></video>
     <canvas id="ar-canvas"></canvas>
     <button id="ar-exit">Exit AR Mode</button>
-    <div id="ar-panel">
+    <button id="ar-panel-toggle" aria-controls="ar-panel" aria-expanded="false">Show controls</button>
+    <div id="ar-panel" class="collapsed">
       <div id="ar-status"></div>
       <div class="ar-toggles">
         <button id="ar-swap" title="Shortcut: S"></button>
