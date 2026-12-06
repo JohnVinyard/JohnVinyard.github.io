@@ -78,9 +78,10 @@ const config = {
   triggerHand: 'Right', // MediaPipe handedness label of the trigger hand
 };
 
-const TRIGGER_COLOR = '#3f8a7d';
-const MOD_COLOR = '#d6a53f';
-const FLASH_COLOR = '#c3693f';
+// style-guide palette marks (fixed, not theme-dependent -- drawn over video)
+const TRIGGER_COLOR = '#f2a3b8'; // blush (energy plane mark)
+const MOD_COLOR = '#f0b51e'; // saffron (tension-mod plane mark)
+const FLASH_COLOR = '#e4482a'; // vermilion
 const FLASH_MS = 120;
 
 function gaussian() {

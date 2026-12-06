@@ -2,31 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Stacked DHO Synth</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
   <style>
-    /* Flat, matte, organic/midcentury-modern palette: warm off-white paper
-       background, no gradients or glow -- solid fills, soft rounded shapes,
-       a toasted teal/rust/mustard trio standing in for the old cyan/orange/
-       purple. */
+    /* "Bauhaus prints" style guide: paper ground and ink text carry the
+       interface; pine / petrol / vermilion are the working colours; saffron,
+       blush, plum and indigo belong to pattern fields and data, always in
+       clashing pairs (blush on pine, vermilion on petrol, saffron on plum).
+       Archivo Expanded 900 caps for display, regular Archivo for text,
+       near-square 2px corners, 44px targets, indigo focus ring, 8px grid.
+
+       Theme colours are plain hex per scheme (a media query rather than
+       light-dark()) so JS can read them with getPropertyValue() for the
+       canvases -- see themeColor() in main.js. */
     :root {
-      color-scheme: light;
-      --bg: #f4ede1;
-      --panel: #e9dfcd;
-      --panel-raised: #ddcfb3;
-      --accent: #3f8a7d;
-      --accent-ink: #f4ede1;
-      --text: #2b2318;
-      --muted: #8a7a63;
-      --border: #d3c4a3;
-      --rust: #c3693f;
-      --mustard: #d6a53f;
-      --error: #a8432b;
+      color-scheme: light dark;
+      --bg: #f4ecd9;
+      --ink: #1d1b19;
+      --soft: #5f574a;
+      --line: #d9ccb0;
+      --panel: #ebe0c6;
+
+      /* fixed palette (same in both schemes) */
+      --paper: #efe4cc;
+      --frame: #d9c49a;
+      --k: #1d1b19;
+      --pine: #1f6b45;
+      --petrol: #0f5e86;
+      --verm: #e4482a;
+      --blush: #f2a3b8;
+      --saffron: #f0b51e;
+      --plum: #6b1f3a;
+      --indigo: #3b3a9e;
+
+      /* roles */
+      --error: color-mix(in srgb, var(--verm) 78%, var(--ink));
+      --warn: color-mix(in srgb, var(--saffron) 55%, var(--ink));
+      /* control planes: one saturated field + its clashing mark colour each */
+      --energy-field: var(--pine);
+      --energy-mark: var(--blush);
+      --damp-field: var(--petrol);
+      --damp-mark: var(--verm);
+      --tension-field: var(--plum);
+      --tension-mark: var(--saffron);
+
+      --display: Archivo, system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #191715;
+        --ink: #f1e8d3;
+        --soft: #b9af9b;
+        --line: #36322c;
+        --panel: #211f1c;
+      }
     }
     * {
       box-sizing: border-box;
+      min-width: 0;
       /* Kill the mobile tap-highlight flash and iOS's long-press
          copy/select callout everywhere -- user-select:none alone (already
          set on .plane) isn't enough to fully suppress either of these on
@@ -38,318 +74,436 @@
     }
     body {
       margin: 0;
-      font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font: 16px/1.6 Archivo, system-ui, sans-serif;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 16px 48px;
+      padding: 0 max(5vw, 16px) 64px;
+      overflow-x: clip;
     }
-    h1 {
-      font-family: 'Quicksand', 'Nunito Sans', sans-serif;
-      font-size: 1.3rem;
-      font-weight: 700;
+    h1, h2, h3, h4 {
+      font-family: var(--display);
+      font-stretch: 125%;
+      font-weight: 900;
+      text-transform: uppercase;
       letter-spacing: 0.01em;
-      color: var(--text);
-      margin: 0 0 4px;
+      line-height: 1.05;
+      margin: 0;
+      text-wrap: balance;
     }
-    .tabs {
+    :focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+    @media (prefers-color-scheme: dark) {
+      /* indigo is too dark to see on the dark ground */
+      :focus-visible { outline-color: var(--blush); }
+    }
+
+    /* small caps "series line" -- the label printed above each title */
+    .series {
       display: flex;
-      gap: 8px;
-      width: 100%;
-      max-width: 560px;
-      margin: 16px 0 4px;
-    }
-    .tab-btn {
-      flex: 1;
-      background: var(--panel);
-      border: none;
-      color: var(--muted);
-      padding: 9px 12px;
-      border-radius: 999px;
-      font-family: inherit;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
       font-weight: 600;
-      font-size: 0.85rem;
+      line-height: 1.4;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    /* --- page header + tabs ------------------------------------------- */
+    .masthead {
+      width: 100%;
+      max-width: 900px;
+      padding: 32px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px 40px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .masthead h1 { font-size: clamp(30px, 5.4vw, 48px); margin-top: 4px; }
+    .masthead p { margin: 8px 0 0; color: var(--soft); max-width: 54ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 2px;
+      min-height: 44px;
+      padding: 0 16px;
+      font: 600 15px Archivo, system-ui, sans-serif;
+      text-transform: none;
+      letter-spacing: 0;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: var(--accent);
-      color: var(--accent-ink);
-    }
+    .tab-btn:hover, .tab-btn.active { background: var(--ink); color: var(--bg); filter: none; transform: none; }
     .tab-content {
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-    .tab-content[hidden] {
-      display: none;
+    .tab-content[hidden] { display: none; }
+
+    /* --- Play tab ------------------------------------------------------ */
+    .stage {
+      width: 100%;
+      max-width: 560px;
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
+    .stage .series { margin-bottom: -10px; }
     .scope-wrap {
       position: relative;
       width: 100%;
-      max-width: 560px;
+      background: var(--paper);
+      border: 6px solid var(--frame);
+      box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 10px 24px -12px rgba(0,0,0,.35);
     }
     canvas#scope {
       width: 100%;
       height: 140px;
-      border-radius: 18px;
-      background: var(--panel);
       display: block;
+      background: var(--paper);
     }
     #scopeModeBtn {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      padding: 5px 12px;
-      font-size: 0.72rem;
-      background: var(--panel-raised);
+      top: 8px;
+      right: 8px;
+      color: var(--k);
+      border-color: var(--k);
+      background: var(--paper);
     }
+    #scopeModeBtn:hover { background: var(--k); color: var(--paper); }
+
+    /* the control planes are the "prints": each one a saturated field with
+       its clashing mark colour, framed in paper */
     .plane {
       position: relative;
       width: 100%;
-      max-width: 560px;
-      margin-top: 16px;
-      border-radius: 28px 28px 32px 32px;
-      background: var(--panel);
-      border: none;
-      color: var(--muted);
-      font-size: 0.8rem;
+      border-radius: 2px;
+      /* paper frame as a spread shadow rather than a border, so the
+         pointer->node mapping (which uses the bounding rect) stays exact */
+      margin: 6px 0;
+      background: var(--field);
+      color: var(--paper);
+      font-size: 13px;
       user-select: none;
       touch-action: none;
       cursor: pointer;
       outline: none;
-      transition: background 0.08s ease;
+      transition: filter 0.08s ease;
       overflow: hidden;
+      box-shadow: 0 0 0 6px var(--frame), 0 1px 0 6px rgba(0,0,0,.08), 0 16px 24px -12px rgba(0,0,0,.35);
     }
-    .plane.active {
-      background: var(--panel-raised);
-    }
+    .plane:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+    .plane.active { filter: brightness(1.18) saturate(1.1); }
     .plane .node-marker {
       position: absolute;
-      top: calc(50% + 8px);
-      width: 15px;
-      height: 15px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       opacity: 0.35;
+      background: var(--mark);
       transform: translate(-50%, -50%);
       transition: opacity 0.05s linear, transform 0.05s linear;
       pointer-events: none;
     }
     .plane { height: 100px; }
-    .plane.energy .node-marker { background: var(--accent); }
-    .plane.damp .node-marker { background: var(--rust); }
-    .plane.tensionmod .node-marker { background: var(--mustard); }
+    .plane.energy { --field: var(--energy-field); --mark: var(--energy-mark); }
+    .plane.damp { --field: var(--damp-field); --mark: var(--damp-mark); }
+    .plane.tensionmod { --field: var(--tension-field); --mark: var(--tension-mark); }
 
     /* dual-zone planes: one plane per control *type* (damping, tension-mod
        -- "deformation", press to raise tension/pitch), each split into a
        layer-1 zone (top) and layer-2 zone (bottom), rather than the
        earlier one-plane-per-layer layout. Zone position conveys layer;
-       plane color (above) conveys type. */
+       plane colour (above) conveys type. */
     .plane.dual { height: 190px; }
     .plane.dual .divider {
       position: absolute;
       left: 16px;
       right: 16px;
       top: 50%;
-      border-top: 1px dashed var(--border);
+      border-top: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
       pointer-events: none;
     }
     .plane.dual .node-marker.top { top: 28px; }
     .plane.dual .node-marker.bottom { top: calc(100% - 28px); }
+
     .controls {
       width: 100%;
       max-width: 560px;
-      margin-top: 20px;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1.5px solid var(--ink);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px 24px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 24px;
     }
     .controls .row {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
-    .controls .row.full {
-      grid-column: 1 / -1;
-    }
+    .controls .row.full { grid-column: 1 / -1; }
     .controls label {
-      font-size: 0.78rem;
-      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       display: flex;
       justify-content: space-between;
+      gap: 8px;
+    }
+    .controls label span, #ar-panel label span, .motion-sliders label span {
+      font-variant-numeric: tabular-nums;
+      color: var(--soft);
+    }
+    @media (max-width: 480px) {
+      .controls { grid-template-columns: minmax(0, 1fr); }
     }
     input[type="range"] {
       width: 100%;
-      accent-color: var(--accent);
+      accent-color: var(--pine);
+      min-height: 24px;
     }
     select {
-      background: var(--panel);
-      color: var(--text);
-      border: none;
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-family: inherit;
-      font-size: 0.85rem;
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 2px;
+      min-height: 44px;
+      padding: 0 12px;
+      font: 16px Archivo, system-ui, sans-serif;
     }
-    select option:disabled { color: var(--muted); }
+    select:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--petrol) 35%, transparent); }
+    select option:disabled { color: var(--soft); }
+    .row.disabled { opacity: 0.45; }
+
+    /* --- buttons: outline by default; pine primary, petrol secondary,
+       vermilion highlight (recording / destructive) ------------------- */
+    button {
+      font: 700 15px Archivo, system-ui, sans-serif;
+      font-stretch: 125%;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 2px;
+      border: 2px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: filter .15s, transform .15s, background .15s, color .15s;
+    }
+    button:hover { background: var(--ink); color: var(--bg); }
+    button:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    button:disabled:hover { background: transparent; color: var(--ink); }
+    button.primary, #startBtn { background: var(--pine); border-color: var(--pine); color: #fff; }
+    button.secondary, #randomizeBtn { background: var(--petrol); border-color: var(--petrol); color: #fff; }
+    button.highlight, #recordBtn.recording { background: var(--verm); border-color: var(--verm); color: #fff; }
+    button.primary:hover, button.secondary:hover, button.highlight:hover,
+    #startBtn:hover, #randomizeBtn:hover, #recordBtn.recording:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    #startBtn:hover { background: var(--pine); color: #fff; }
+    #randomizeBtn:hover { background: var(--petrol); color: #fff; }
+    #recordBtn.recording:hover { background: var(--verm); color: #fff; }
+    /* compact buttons (overlay toggles, list actions): regular width, no caps */
+    button.small, #scopeModeBtn, .library-actions button, .ar-toggles button, #ar-reshuffle,
+    .motion-top button {
+      font: 600 14px Archivo, system-ui, sans-serif;
+      text-transform: none;
+      letter-spacing: 0;
+      min-height: 36px;
+      padding: 0 12px;
+      border-width: 1.5px;
+    }
     .buttons {
-      margin-top: 20px;
+      width: 100%;
+      max-width: 560px;
+      margin-top: 32px;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
-    button {
-      background: var(--panel);
-      border: none;
-      color: var(--text);
-      padding: 11px 20px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.1s ease;
+    .buttons .group-label {
+      flex-basis: 100%;
+      margin-top: 8px;
     }
-    button:hover { background: var(--panel-raised); }
-    button:disabled { opacity: 0.5; cursor: default; }
-    .row.disabled { opacity: 0.5; }
-    #startBtn { background: var(--accent); color: var(--accent-ink); }
-    #startBtn:hover { background: var(--accent); filter: brightness(1.08); }
 
-    /* secondary (pill-outline) tab bar inside the Parameters tab */
+    /* --- Parameters tab ----------------------------------------------- */
     .subtabs {
       display: flex;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 0;
       width: 100%;
       max-width: 900px;
-      margin-top: 20px;
+      margin-top: 24px;
+      border-bottom: 1px solid var(--line);
     }
     .subtab-btn {
-      flex: 1;
       background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-family: inherit;
-      font-weight: 600;
-      font-size: 0.8rem;
-      cursor: pointer;
+      color: var(--soft);
+      border: none;
+      border-bottom: 4px solid transparent;
+      border-radius: 0;
+      min-height: 44px;
+      padding: 0 16px;
+      font: 600 13px Archivo, system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: -1px;
     }
-    .subtab-btn.active {
-      background: var(--panel-raised);
-      border-color: var(--panel-raised);
-      color: var(--text);
-    }
+    .subtab-btn:hover { background: transparent; color: var(--ink); }
+    .subtab-btn.active { color: var(--ink); border-bottom-color: var(--petrol); }
     .params-panel[hidden] { display: none; }
-
-    /* Library tab: saved presets and recorded performances (localStorage) */
-    .library {
-      width: 100%;
-      max-width: 900px;
-      margin-top: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-    }
-    .library h3 {
-      font-family: 'Quicksand', sans-serif;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin: 0 0 8px;
-      font-weight: 600;
-    }
-    .library-note { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
-    .library-note[hidden] { display: none; }
-    .library-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .library-list li {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--panel);
-    }
-    .library-text { flex: 1; min-width: 12rem; }
-    .library-name { font-weight: 600; overflow-wrap: anywhere; }
-    .library-meta { font-size: 0.75rem; color: var(--muted); }
-    .library-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .library-actions button { padding: 6px 12px; font-size: 0.8rem; background: var(--panel-raised); }
-    .library-actions button.active { background: var(--accent); color: var(--accent-ink); }
-    .library-actions button.danger { color: var(--error); }
-    #recordBtn.recording { background: var(--rust); color: var(--accent-ink); }
     .params-panel {
       width: 100%;
       max-width: 900px;
-      margin-top: 20px;
+      margin-top: 24px;
       display: grid;
       /* minmax(0, ...) so a wide child can't stretch its column (a plain 1fr
          track won't shrink below its content's min width) */
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      gap: 24px;
     }
-    .params-panel > * { min-width: 0; }
+    .params-panel > * {
+      min-width: 0;
+      border: 1px solid var(--line);
+      padding: 22px;
+      background: var(--bg);
+    }
+    .params-panel > :empty { display: none; }
     .params-panel .full-width {
       grid-column: 1 / -1;
       overflow-x: auto;
     }
     @media (max-width: 640px) {
       .params-panel { grid-template-columns: minmax(0, 1fr); }
+      .params-panel > * { padding: 16px; }
     }
+    .params-panel h3 { font-size: 16px; margin-bottom: 16px; }
+    .params-panel p { margin: 0; }
     .params-panel .matrix-scroll { overflow-x: auto; }
     .params-panel .matrix-heatmap {
       display: grid;
       width: 100%;
-      outline: 1px solid var(--border);
+      outline: 1px solid var(--line);
     }
     .params-panel .matrix-heatmap > div { aspect-ratio: 1; }
     .params-panel .matrix-legend {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-      font-size: 0.7rem;
-      color: var(--muted);
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--soft);
       font-variant-numeric: tabular-nums;
     }
-    .params-panel .matrix-legend span { flex: 1; height: 6px; border-radius: 3px; }
-    .params-panel h3 {
-      font-family: 'Quicksand', sans-serif;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin: 0 0 8px;
-      font-weight: 600;
-    }
+    .params-panel .matrix-legend span { flex: 1; height: 8px; border: 1px solid var(--line); }
     .params-panel table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.78rem;
+      font-size: 13px;
       font-variant-numeric: tabular-nums;
+      border-top: 1.5px solid var(--ink);
+    }
+    .params-panel th {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--soft);
+      white-space: nowrap;
     }
     .params-panel th, .params-panel td {
-      padding: 4px 6px;
+      padding: 6px 8px;
       text-align: right;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line);
     }
     .params-panel th:first-child, .params-panel td:first-child { text-align: left; }
+    .params-panel table.matrix { border-top: none; }
     .params-panel table.matrix td {
       text-align: center;
-      border: 1px solid var(--border);
-      color: var(--text);
+      border: 1px solid var(--line);
+      color: var(--ink);
     }
+    .params-panel .gain-hot { color: var(--warn); font-weight: 600; }
 
-    /* Full-screen AR overlay (ar-mode.js): mirrored webcam feed with hand
-       landmarks drawn on top; fast hand motion fires strikes, randomly
+    /* --- Library tab: presets and performances as miniature prints ----- */
+    .library {
+      width: 100%;
+      max-width: 900px;
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+    .library h2 { font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 8px; }
+    .library-note { font-size: 15px; color: var(--soft); margin: 0 0 16px; max-width: 62ch; }
+    .library-note[hidden] { display: none; }
+    .library-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 24px;
+    }
+    .library-list li {
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      color: var(--k);
+      padding: 18px;
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 10px 24px -12px rgba(0,0,0,.35);
+    }
+    .library-list li .series { color: var(--k); opacity: 0.7; font-size: 11px; margin-bottom: 6px; }
+    .library-name {
+      font: 900 22px/1.05 Archivo, system-ui, sans-serif;
+      font-stretch: 125%;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+      margin-bottom: 12px;
+    }
+    .library-meta { font-size: 14px; line-height: 1.5; flex: 1; }
+    .library-meta div + div { opacity: 0.7; }
+    .library-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--k);
+    }
+    .library-actions button { color: var(--k); border-color: var(--k); }
+    .library-actions button:hover { background: var(--k); color: var(--paper); }
+    .library-actions button.active { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .library-actions button.danger { color: var(--verm); border-color: var(--verm); margin-left: auto; }
+    .library-actions button.danger:hover { background: var(--verm); color: #fff; }
+    #storageUsage { font-size: 13px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+    /* --- Full-screen AR overlay (ar-mode.js): mirrored webcam feed with
+       hand landmarks drawn on top; fast hand motion fires strikes, randomly
        projected onto the layer-1 nodes. Hidden by default via the [hidden]
        attribute, same show/hide convention as .tab-content. */
     #ar-overlay {
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: var(--bg);
+      background: var(--k);
     }
     #ar-overlay[hidden] { display: none; }
     #ar-video, #ar-canvas {
@@ -364,33 +518,54 @@
          webcam feeds -- otherwise left/right would feel backwards */
       transform: scaleX(-1);
     }
-    #ar-exit {
+    #ar-exit, #fullscreen-exit {
       position: absolute;
       top: 16px;
       right: 16px;
       z-index: 1;
+      background: var(--bg);
     }
+    #ar-exit:hover, #fullscreen-exit:hover { background: var(--ink); }
     #ar-panel {
       position: absolute;
       left: 16px;
       bottom: 16px;
-      width: min(320px, calc(100% - 32px));
+      width: min(340px, calc(100% - 32px));
       z-index: 1;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 12px;
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--bg) 85%, transparent);
-      max-height: calc(100% - 80px);
+      padding: 16px;
+      border: 6px solid var(--frame);
+      background: color-mix(in srgb, var(--paper) 94%, transparent);
+      color: var(--k);
+      max-height: calc(100% - 88px);
       overflow-y: auto;
+      box-shadow: 0 10px 24px -12px rgba(0,0,0,.5);
     }
-    #ar-panel label { display: flex; flex-direction: column; font-size: 0.85em; }
-    #ar-status { font-size: 0.8em; color: var(--muted); }
+    #ar-panel button { color: var(--k); border-color: var(--k); }
+    #ar-panel button:hover { background: var(--k); color: var(--paper); }
+    #ar-panel label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    #ar-panel label span { color: #5f574a; }
+    #ar-status { font-size: 13px; }
     #ar-status:empty { display: none; }
-    .ar-toggles { display: flex; gap: 6px; }
+    .ar-toggles { display: flex; gap: 8px; }
     .ar-toggles button { flex: 1; }
-    .ar-section { font-size: 0.75em; color: var(--muted); margin-top: 4px; }
+    .ar-section {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--k);
+    }
     .ar-bars { display: flex; gap: 2px; height: 40px; align-items: flex-end; }
     .ar-bars.small { height: 20px; }
     .ar-bar {
@@ -398,17 +573,15 @@
       height: 100%;
       display: flex;
       align-items: flex-end;
-      background: var(--panel);
-      border-radius: 3px;
+      background: color-mix(in srgb, var(--k) 10%, var(--paper));
       overflow: hidden;
     }
-    .ar-bar > div { width: 100%; height: 0; background: var(--accent); }
-    .ar-bar.mod > div, #ar-fingers .ar-bar > div { background: var(--mustard); }
+    .ar-bar > div { width: 100%; height: 0; background: var(--pine); }
+    .ar-bar.mod > div, #ar-fingers .ar-bar > div { background: var(--saffron); }
     #ar-meter {
       position: relative;
       height: 10px;
-      border-radius: 5px;
-      background: var(--panel);
+      background: color-mix(in srgb, var(--k) 10%, var(--paper));
       overflow: hidden;
     }
     #ar-meter::after {
@@ -418,18 +591,18 @@
       bottom: 0;
       left: var(--threshold, 10%);
       width: 2px;
-      background: var(--text);
+      background: var(--k);
     }
-    #ar-meter-fill { height: 100%; width: 0; background: var(--accent); }
-    #ar-meter-fill.refractory { background: var(--muted); }
+    #ar-meter-fill { height: 100%; width: 0; background: var(--pine); }
+    #ar-meter-fill.refractory { background: #5f574a; }
     #ar-meter.no-threshold::after { display: none; }
     #ar-event-controls, #ar-bow-controls { display: flex; flex-direction: column; gap: 8px; }
     #ar-event-controls[hidden], #ar-bow-controls[hidden] { display: none; }
 
-    /* Full-screen touch overlay (fullscreen-mode.js): a 2D canvas rendering
-       of the same five control rows as a donut-wedge diagram -- bigger,
-       thumb-friendly targets than the stacked planes above, meant for
-       mobile. Same show/hide convention as #ar-overlay. */
+    /* --- Full-screen touch overlay (fullscreen-mode.js): a 2D canvas
+       rendering of the same five control rows as a donut-wedge diagram --
+       bigger, thumb-friendly targets than the stacked planes above, meant
+       for mobile. Same show/hide convention as #ar-overlay. */
     #fullscreen-overlay {
       position: fixed;
       inset: 0;
@@ -444,15 +617,9 @@
       width: 100%;
       height: 100%;
     }
-    #fullscreen-exit {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      z-index: 1;
-    }
 
-    /* Motion mode (motion-mode.js): phone-as-drumstick. A node strip with a
-       pointing cursor, a strike-speed meter, and a large hold pad the
+    /* --- Motion mode (motion-mode.js): phone-as-drumstick. A node strip
+       with a pointing cursor, a strike-speed meter, and a large hold pad the
        gripping thumb rests on. Same show/hide convention as #ar-overlay. */
     #motion-overlay {
       position: fixed;
@@ -462,43 +629,44 @@
       touch-action: none;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
       padding: 16px;
       box-sizing: border-box;
     }
     #motion-overlay[hidden] { display: none; }
     .motion-top { display: flex; gap: 8px; }
-    .motion-top select { flex: 1; }
+    .motion-top select { flex: 1; min-height: 36px; }
     #motion-strip {
       position: relative;
       display: flex;
       gap: 4px;
       height: 72px;
       flex-shrink: 0;
+      padding: 6px;
+      background: var(--tension-field);
+      border: 6px solid var(--frame);
     }
     .motion-cell {
       flex: 1;
-      border-radius: 8px;
-      background: var(--panel-raised);
+      background: color-mix(in srgb, var(--paper) 18%, var(--tension-field));
       transition: background 80ms;
     }
-    .motion-cell.pointed { background: var(--mustard); }
-    .motion-cell.flash { background: var(--rust); }
+    .motion-cell.pointed { background: var(--saffron); }
+    .motion-cell.flash { background: var(--verm); }
     .motion-cursor {
       position: absolute;
       top: -6px;
       bottom: -6px;
       width: 3px;
       margin-left: -1.5px;
-      background: var(--text);
-      border-radius: 2px;
+      background: var(--paper);
       pointer-events: none;
     }
     #motion-meter {
       position: relative;
       height: 10px;
-      border-radius: 5px;
       background: var(--panel);
+      border: 1px solid var(--line);
       overflow: hidden;
       flex-shrink: 0;
     }
@@ -509,11 +677,18 @@
       bottom: 0;
       left: var(--threshold, 25%);
       width: 2px;
-      background: var(--text);
+      background: var(--ink);
     }
-    #motion-meter-fill { height: 100%; width: 0; background: var(--accent); }
-    .motion-sliders { display: flex; flex-direction: column; gap: 6px; }
-    .motion-sliders label { display: flex; flex-direction: column; font-size: 0.85em; }
+    #motion-meter-fill { height: 100%; width: 0; background: var(--pine); }
+    .motion-sliders { display: flex; flex-direction: column; gap: 8px; }
+    .motion-sliders label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
     #motion-pad {
       flex: 1;
       display: flex;
@@ -521,32 +696,41 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      border-radius: 16px;
-      background: var(--panel);
-      color: var(--muted);
+      background: var(--energy-field);
+      border: 6px solid var(--frame);
+      color: var(--paper);
+      font: 900 22px/1.2 Archivo, system-ui, sans-serif;
+      font-stretch: 125%;
+      text-transform: uppercase;
       user-select: none;
     }
-    #motion-pad.active { background: var(--accent); color: var(--accent-ink); }
-    #motion-status { font-size: 0.75em; color: var(--muted); min-height: 1.2em; }
+    #motion-pad small {
+      font: 600 13px/1.4 Archivo, system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      margin-top: 8px;
+      opacity: 0.8;
+    }
+    #motion-pad.active { background: var(--energy-mark); color: var(--k); }
+    #motion-status { font-size: 13px; color: var(--soft); min-height: 1.2em; }
     #motion-debug {
       height: 22vh;
       flex-shrink: 0;
       overflow-y: auto;
-      font-family: monospace;
+      font-family: ui-monospace, monospace;
       font-size: 11px;
       line-height: 1.35;
       background: var(--panel);
-      border-radius: 8px;
+      border: 1px solid var(--line);
       padding: 6px 8px;
       touch-action: pan-y;
     }
     #motion-debug .err { color: var(--error); font-weight: 600; }
-    #motion-debug .strike { color: var(--rust); }
-    #motion-debug .stats { color: var(--muted); }
+    #motion-debug .strike { color: var(--damp-field); }
+    #motion-debug .stats { color: var(--soft); }
 
-    /* Loading overlay for a `uri=` share link (main.js's showShareLoading):
-       covers the page, which is inert underneath, until the instrument is
-       fetched -- or says why it couldn't be. */
+    /* --- Loading overlay for a `uri=` share link (main.js's
+       showShareLoading): covers the page, which is inert underneath, until
+       the instrument is fetched -- or says why it couldn't be. */
     #share-loading {
       position: fixed;
       inset: 0;
@@ -555,70 +739,83 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(244, 237, 225, 0.88);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
     }
     #share-loading[hidden] { display: none; }
     #share-loading .card {
       max-width: 26rem;
       width: 100%;
       padding: 24px;
-      border-radius: 16px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      text-align: center;
-      color: var(--text);
+      background: var(--paper);
+      color: var(--k);
+      border: 6px solid var(--frame);
+      box-shadow: 0 10px 24px -12px rgba(0,0,0,.35);
     }
-    #share-loading h2 { margin: 12px 0 4px; font-size: 1.1rem; }
+    #share-loading h2 { margin: 16px 0 8px; font-size: 22px; }
     #share-loading .source {
-      color: var(--muted);
-      font-size: 0.85rem;
+      font-size: 13px;
+      opacity: 0.7;
       overflow-wrap: anywhere;
     }
     #share-loading .spinner {
-      width: 36px;
-      height: 36px;
-      margin: 0 auto;
-      border-radius: 50%;
-      border: 4px solid var(--border);
-      border-top-color: var(--accent);
-      animation: share-spin 0.9s linear infinite;
+      width: 48px;
+      height: 48px;
+      animation: share-spin 2.4s linear infinite;
     }
     @keyframes share-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) {
       #share-loading .spinner { animation: share-pulse 1.6s ease-in-out infinite; }
       @keyframes share-pulse { 50% { opacity: 0.4; } }
     }
-    #share-loading .detail { color: var(--error); font-size: 0.85rem; overflow-wrap: anywhere; }
+    #share-loading .detail {
+      font-size: 15px;
+      overflow-wrap: anywhere;
+      padding: 12px 14px;
+      border-left: 6px solid var(--verm);
+      background: color-mix(in srgb, var(--verm) 13%, var(--paper));
+    }
+    #share-loading .detail:empty { display: none; }
     #share-loading.failed .spinner { display: none; }
-    #share-loading.failed h2 { color: var(--error); }
-    #share-loading button { margin-top: 12px; background: var(--accent); color: var(--accent-ink); }
+    #share-loading.failed h2 { margin-top: 0; }
+    #share-loading button { margin-top: 16px; background: var(--pine); border-color: var(--pine); color: #fff; }
   </style>
 </head>
 <body>
-  <h1>Stacked DHO Synth</h1>
-
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="play">Play</button>
-    <button class="tab-btn" data-tab="params">Parameters</button>
-    <button class="tab-btn" data-tab="library">Library</button>
-  </div>
+  <header class="masthead">
+    <div>
+      <div class="series"><span>Instrument studies &middot; Damped harmonic oscillators</span></div>
+      <h1>Stacked DHO synth</h1>
+      <p>Two layers of damped harmonic oscillators: inject energy on the bottom plane, shape decay and pitch on the two above.</p>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab-btn active" data-tab="play">Play</button>
+      <button class="tab-btn" data-tab="params">Parameters</button>
+      <button class="tab-btn" data-tab="library">Library</button>
+    </nav>
+  </header>
 
   <div id="tab-play" class="tab-content">
 
-  <div class="scope-wrap">
-    <canvas id="scope" width="1000" height="280"></canvas>
-    <button id="scopeModeBtn">Spectrogram</button>
-  </div>
+  <div class="stage">
+    <div class="series"><span>Output</span><span>Scope</span></div>
+    <div class="scope-wrap">
+      <canvas id="scope" width="1000" height="280"></canvas>
+      <button id="scopeModeBtn">Spectrogram</button>
+    </div>
 
-  <div id="tensionModPlane" class="plane tensionmod dual">
-    <div class="divider"></div>
-  </div>
+    <div class="series"><span>Tension mod</span><span>Layer 1 / layer 2</span></div>
+    <div id="tensionModPlane" class="plane tensionmod dual">
+      <div class="divider"></div>
+    </div>
 
-  <div id="dampingPlane" class="plane damp dual">
-    <div class="divider"></div>
-  </div>
+    <div class="series"><span>Damping</span><span>Layer 1 / layer 2</span></div>
+    <div id="dampingPlane" class="plane damp dual">
+      <div class="divider"></div>
+    </div>
 
-  <div id="energyPlane" class="plane energy"></div>
+    <div class="series"><span>Energy</span><span>Layer 1</span></div>
+    <div id="energyPlane" class="plane energy"></div>
+  </div>
 
   <div class="controls">
     <div class="row full">
@@ -686,6 +883,7 @@
     <button id="shareBtn">Share</button>
     <button id="savePresetBtn">Save preset</button>
     <button id="recordBtn">Record</button>
+    <div class="series group-label"><span>Play modes</span></div>
     <button id="enterArBtn">Enter AR Mode</button>
     <button id="enterFullscreenBtn">Full-Screen Play</button>
     <button id="enterMotionBtn">Motion Play</button>
@@ -721,12 +919,12 @@
   <div id="tab-library" class="tab-content" hidden>
     <div class="library">
       <section>
-        <h3>Presets</h3>
+        <h2>Presets</h2>
         <p id="presetEmpty" class="library-note">No presets yet. Use <strong>Save preset</strong> on the Play tab to keep the current instrument.</p>
         <ul id="presetList" class="library-list"></ul>
       </section>
       <section>
-        <h3>Performances</h3>
+        <h2>Performances</h2>
         <p class="library-note">A performance is the instrument as it was when recording started, plus every strike/pluck you played (Strike excitation mode, or a trained instrument). Continuous excitation, damping and tension-mod gestures aren't recorded yet.</p>
         <p id="performanceEmpty" class="library-note">No performances yet. Use <strong>Record</strong> on the Play tab.</p>
         <ul id="performanceList" class="library-list"></ul>
@@ -820,7 +1018,11 @@
 
   <div id="share-loading" role="alertdialog" aria-modal="true" aria-labelledby="share-loading-title" hidden>
     <div class="card">
-      <div class="spinner" aria-hidden="true"></div>
+      <svg class="spinner" viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx="15" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <ellipse cx="15" cy="15" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-25 15 15)"/>
+        <circle cx="15" cy="15" r="2.5" fill="#e4482a"/>
+      </svg>
       <h2 id="share-loading-title" aria-live="polite">Loading instrument&hellip;</h2>
       <div class="source" id="share-loading-source"></div>
       <p class="detail" id="share-loading-detail"></p>
