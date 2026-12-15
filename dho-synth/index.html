@@ -48,6 +48,7 @@
       --damp-mark: var(--verm);
       --tension-field: var(--plum);
       --tension-mark: var(--saffron);
+      --scope-ink: var(--petrol);
 
       --display: Archivo, system-ui, sans-serif;
     }
@@ -58,6 +59,7 @@
         --soft: #b9af9b;
         --line: #36322c;
         --panel: #211f1c;
+        --scope-ink: var(--blush); /* petrol is too dark to see here */
       }
     }
     * {
@@ -121,9 +123,39 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: end;
-      gap: 16px 40px;
+      gap: 16px;
       border-bottom: 1.5px solid var(--ink);
+      position: relative;
+      isolation: isolate; /* keeps #scope's z-index: -1 within the header */
     }
+    /* The output scope: a faint backdrop to the whole header, the full width
+       of the window and running on a little past the rule before fading out. */
+    #scope {
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      left: calc(50% - 50vw);
+      width: 100vw;
+      height: calc(100% + 24px);
+      opacity: 0.35;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+      mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+    }
+    /* icon of the view it switches *to* (data-mode is the current one) */
+    #scopeModeBtn {
+      width: 44px;
+      padding: 0;
+      border: none;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      opacity: 0.55;
+    }
+    #scopeModeBtn:hover, #scopeModeBtn:focus-visible { background: transparent; color: var(--ink); opacity: 1; }
+    #scopeModeBtn svg { width: 22px; height: 22px; }
+    #scopeModeBtn[data-mode="waveform"] .icon-waveform,
+    #scopeModeBtn[data-mode="spectrogram"] .icon-spectrogram { display: none; }
     .masthead h1 { font-size: clamp(30px, 5.4vw, 48px); }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .tab-btn {
@@ -157,29 +189,6 @@
       gap: 16px;
     }
     .stage .series { margin-bottom: -10px; }
-    .scope-wrap {
-      position: relative;
-      width: 100%;
-      background: var(--paper);
-      border: 6px solid var(--frame);
-      box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 10px 24px -12px rgba(0,0,0,.35);
-    }
-    canvas#scope {
-      width: 100%;
-      height: 140px;
-      display: block;
-      background: var(--paper);
-    }
-    #scopeModeBtn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      color: var(--k);
-      border-color: var(--k);
-      background: var(--paper);
-    }
-    #scopeModeBtn:hover { background: var(--k); color: var(--paper); }
-
     /* the control planes are the "prints": each one a saturated field with
        its clashing mark colour, framed in paper */
     .plane {
@@ -319,7 +328,7 @@
     #randomizeBtn:hover { background: var(--petrol); color: #fff; }
     #recordBtn.recording:hover { background: var(--verm); color: #fff; }
     /* compact buttons (overlay toggles, list actions): regular width, no caps */
-    button.small, #scopeModeBtn, .library-actions button, .ar-toggles button, #ar-reshuffle,
+    button.small, .library-actions button, .ar-toggles button, #ar-reshuffle,
     .motion-top button {
       font: 600 14px Archivo, system-ui, sans-serif;
       text-transform: none;
@@ -826,17 +835,21 @@
       <button class="tab-btn" data-tab="params">Parameters</button>
       <button class="tab-btn" data-tab="library">Saved</button>
     </nav>
+    <button id="scopeModeBtn" data-mode="waveform" aria-label="Show spectrogram" title="Show spectrogram">
+      <svg class="icon-waveform" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1 11h3l2.5-7 4 14 4-11 2 4H21"/>
+      </svg>
+      <svg class="icon-spectrogram" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
+        <path d="M2 16h3v4H2zM7 12h3v8H7zM12 15h3v5h-3zM17 9h3v11h-3z"/>
+        <path opacity=".5" d="M2 11h3v4H2zM7 6h3v5H7zM12 10h3v4h-3zM17 4h3v4h-3z"/>
+      </svg>
+    </button>
+    <canvas id="scope" aria-hidden="true"></canvas>
   </header>
 
   <div id="tab-play" class="tab-content">
 
   <div class="stage">
-    <div class="series"><span>Output</span><span>Scope</span></div>
-    <div class="scope-wrap">
-      <canvas id="scope" width="1000" height="280"></canvas>
-      <button id="scopeModeBtn">Spectrogram</button>
-    </div>
-
     <div class="series"><span>Control Plane/Inject Energy</span><span>Layer 1</span></div>
     <div id="energyPlane" class="plane energy"></div>
 
