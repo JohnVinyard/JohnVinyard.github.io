@@ -420,7 +420,6 @@
     }
     .params-panel h3 { font-size: 16px; margin-bottom: 16px; }
     .params-panel p { margin: 0; }
-    .params-panel .matrix-scroll { overflow-x: auto; }
     .params-panel .matrix-heatmap {
       display: grid;
       width: 100%;
@@ -457,12 +456,6 @@
       border-bottom: 1px solid var(--line);
     }
     .params-panel th:first-child, .params-panel td:first-child { text-align: left; }
-    .params-panel table.matrix { border-top: none; }
-    .params-panel table.matrix td {
-      text-align: center;
-      border: 1px solid var(--line);
-      color: var(--ink);
-    }
     .params-panel .gain-hot { color: var(--warn); font-weight: 600; }
 
     /* --- Library tab: presets and performances as miniature prints ----- */
@@ -921,7 +914,6 @@
 
   <div class="buttons">
     <button id="randomizeBtn">Randomize</button>
-    <button id="shareBtn">Share</button>
     <button id="savePresetBtn">Save preset</button>
     <button id="recordBtn">Record</button>
     <div class="series group-label"><span>Play modes</span></div>
