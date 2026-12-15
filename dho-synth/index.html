@@ -309,15 +309,14 @@
     button:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
     button:disabled { opacity: 0.45; cursor: default; }
     button:disabled:hover { background: transparent; color: var(--ink); }
-    button.primary, #startBtn { background: var(--pine); border-color: var(--pine); color: #fff; }
+    button.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
     button.secondary, #randomizeBtn { background: var(--petrol); border-color: var(--petrol); color: #fff; }
     button.highlight, #recordBtn.recording { background: var(--verm); border-color: var(--verm); color: #fff; }
     button.primary:hover, button.secondary:hover, button.highlight:hover,
-    #startBtn:hover, #randomizeBtn:hover, #recordBtn.recording:hover {
+    #randomizeBtn:hover, #recordBtn.recording:hover {
       filter: brightness(1.1);
       transform: translateY(-1px);
     }
-    #startBtn:hover { background: var(--pine); color: #fff; }
     #randomizeBtn:hover { background: var(--petrol); color: #fff; }
     #recordBtn.recording:hover { background: var(--verm); color: #fff; }
     /* compact buttons (overlay toggles, list actions): regular width, no caps */
@@ -342,6 +341,32 @@
       flex-basis: 100%;
       margin-top: 8px;
     }
+
+    /* Shown only while the browser is holding audio suspended (main.js's
+       renderAudioHint). Above the full-screen overlays, and never in the way
+       of a touch. Fades in late so it doesn't flash when audio starts at once. */
+    #audio-hint {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 1001;
+      max-width: calc(100% - 32px);
+      padding: 10px 16px;
+      border-radius: 2px;
+      background: var(--saffron);
+      color: var(--k);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-align: center;
+      pointer-events: none;
+      animation: hint-in 0.2s 0.5s both;
+    }
+    #audio-hint[hidden] { display: none; }
+    @keyframes hint-in { from { opacity: 0; } }
 
     /* --- Parameters tab ----------------------------------------------- */
     .subtabs {
@@ -807,7 +832,7 @@
     <div>
       <div class="series"><span>Instrument studies &middot; Damped harmonic oscillators</span></div>
       <h1>Stacked DHO synth</h1>
-      <p>Two layers of damped harmonic oscillators: inject energy on the bottom plane, shape decay and pitch on the two above.</p>
+      <p>Two layers of damped harmonic oscillators: inject energy on the top plane, shape decay and pitch on the two below.</p>
     </div>
     <nav class="tabs" aria-label="Views">
       <button class="tab-btn active" data-tab="play">Play</button>
@@ -825,18 +850,18 @@
       <button id="scopeModeBtn">Spectrogram</button>
     </div>
 
-    <div class="series"><span>Tension mod</span><span>Layer 1 / layer 2</span></div>
-    <div id="tensionModPlane" class="plane tensionmod dual">
-      <div class="divider"></div>
-    </div>
+    <div class="series"><span>Control Plane/Inject Energy</span><span>Layer 1</span></div>
+    <div id="energyPlane" class="plane energy"></div>
 
     <div class="series"><span>Damping</span><span>Layer 1 / layer 2</span></div>
     <div id="dampingPlane" class="plane damp dual">
       <div class="divider"></div>
     </div>
 
-    <div class="series"><span>Energy</span><span>Layer 1</span></div>
-    <div id="energyPlane" class="plane energy"></div>
+    <div class="series"><span>Bend/Tension Mod</span><span>Layer 1 / layer 2</span></div>
+    <div id="tensionModPlane" class="plane tensionmod dual">
+      <div class="divider"></div>
+    </div>
   </div>
 
   <div class="controls">
@@ -900,7 +925,6 @@
   </div>
 
   <div class="buttons">
-    <button id="startBtn">Start audio</button>
     <button id="randomizeBtn">Randomize</button>
     <button id="shareBtn">Share</button>
     <button id="savePresetBtn">Save preset</button>
@@ -1038,6 +1062,8 @@
     <!-- temporary debug log (motion-mode.js), newest first -->
     <div id="motion-debug"></div>
   </div>
+
+  <div id="audio-hint" role="status" hidden></div>
 
   <div id="share-loading" role="alertdialog" aria-modal="true" aria-labelledby="share-loading-title" hidden>
     <div class="card">
