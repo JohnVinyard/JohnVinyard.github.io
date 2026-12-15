@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stacked DHO Synth</title>
+  <title>Stacked Damped Harmonic Oscillators</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
@@ -124,8 +124,7 @@
       gap: 16px 40px;
       border-bottom: 1.5px solid var(--ink);
     }
-    .masthead h1 { font-size: clamp(30px, 5.4vw, 48px); margin-top: 4px; }
-    .masthead p { margin: 8px 0 0; color: var(--soft); max-width: 54ch; }
+    .masthead h1 { font-size: clamp(30px, 5.4vw, 48px); }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .tab-btn {
       background: transparent;
@@ -829,11 +828,7 @@
 </head>
 <body>
   <header class="masthead">
-    <div>
-      <div class="series"><span>Instrument studies &middot; Damped harmonic oscillators</span></div>
-      <h1>Stacked DHO synth</h1>
-      <p>Two layers of damped harmonic oscillators: inject energy on the top plane, shape decay and pitch on the two below.</p>
-    </div>
+    <h1>Stacked Damped Harmonic Oscillators</h1>
     <nav class="tabs" aria-label="Views">
       <button class="tab-btn active" data-tab="play">Play</button>
       <button class="tab-btn" data-tab="params">Parameters</button>
