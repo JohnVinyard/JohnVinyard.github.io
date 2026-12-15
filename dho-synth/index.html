@@ -458,16 +458,15 @@
     .params-panel th:first-child, .params-panel td:first-child { text-align: left; }
     .params-panel .gain-hot { color: var(--warn); font-weight: 600; }
 
-    /* --- Library tab: presets and performances as miniature prints ----- */
+    /* --- Saved tab: presets and performances as miniature prints ----- */
     .library {
       width: 100%;
       max-width: 900px;
-      margin-top: 32px;
+      margin-top: 24px;
       display: flex;
       flex-direction: column;
-      gap: 40px;
+      gap: 24px;
     }
-    .library h2 { font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 8px; }
     .library-note { font-size: 15px; color: var(--soft); margin: 0 0 16px; max-width: 62ch; }
     .library-note[hidden] { display: none; }
     .library-list {
@@ -825,7 +824,7 @@
     <nav class="tabs" aria-label="Views">
       <button class="tab-btn active" data-tab="play">Play</button>
       <button class="tab-btn" data-tab="params">Parameters</button>
-      <button class="tab-btn" data-tab="library">Library</button>
+      <button class="tab-btn" data-tab="library">Saved</button>
     </nav>
   </header>
 
@@ -927,9 +926,9 @@
   <div id="tab-params" class="tab-content" hidden>
 
   <div class="subtabs">
-    <button class="subtab-btn active" data-subtab="routers">Routers</button>
-    <button class="subtab-btn" data-subtab="nodes">Node parameters</button>
-    <button class="subtab-btn" data-subtab="reverb">Reverb</button>
+    <button class="subtab-btn active" data-subtab="params-routers">Routers</button>
+    <button class="subtab-btn" data-subtab="params-nodes">Node parameters</button>
+    <button class="subtab-btn" data-subtab="params-reverb">Reverb</button>
   </div>
 
   <div id="params-routers" class="params-panel">
@@ -950,14 +949,17 @@
   </div>
 
   <div id="tab-library" class="tab-content" hidden>
+    <div class="subtabs">
+      <button class="subtab-btn active" data-subtab="saved-presets">Presets</button>
+      <button class="subtab-btn" data-subtab="saved-performances">Performances</button>
+    </div>
+
     <div class="library">
-      <section>
-        <h2>Presets</h2>
+      <section id="saved-presets">
         <p id="presetEmpty" class="library-note">No presets yet. Use <strong>Save preset</strong> on the Play tab to keep the current instrument.</p>
         <ul id="presetList" class="library-list"></ul>
       </section>
-      <section>
-        <h2>Performances</h2>
+      <section id="saved-performances" hidden>
         <p class="library-note">A performance is the instrument as it was when recording started, plus every strike/pluck you played (Strike excitation mode, or a trained instrument). Continuous excitation, damping and tension-mod gestures aren't recorded yet.</p>
         <p id="performanceEmpty" class="library-note">No performances yet. Use <strong>Record</strong> on the Play tab.</p>
         <ul id="performanceList" class="library-list"></ul>
