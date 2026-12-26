@@ -228,23 +228,6 @@
     .plane.damp { --field: var(--damp-field); --mark: var(--damp-mark); }
     .plane.tensionmod { --field: var(--tension-field); --mark: var(--tension-mark); }
 
-    /* dual-zone planes: one plane per control *type* (damping, tension-mod
-       -- "deformation", press to raise tension/pitch), each split into a
-       layer-1 zone (top) and layer-2 zone (bottom), rather than the
-       earlier one-plane-per-layer layout. Zone position conveys layer;
-       plane colour (above) conveys type. */
-    .plane.dual { height: 190px; }
-    .plane.dual .divider {
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      top: 50%;
-      border-top: 1px solid color-mix(in srgb, var(--paper) 35%, transparent);
-      pointer-events: none;
-    }
-    .plane.dual .node-marker.top { top: 28px; }
-    .plane.dual .node-marker.bottom { top: calc(100% - 28px); }
-
     .controls {
       width: 100%;
       max-width: 560px;
@@ -853,15 +836,11 @@
     <div class="series"><span>Control Plane/Inject Energy</span><span>Layer 1</span></div>
     <div id="energyPlane" class="plane energy"></div>
 
-    <div class="series"><span>Damping</span><span>Layer 1 / layer 2</span></div>
-    <div id="dampingPlane" class="plane damp dual">
-      <div class="divider"></div>
-    </div>
+    <div class="series"><span>Damping</span><span>Layers 1 + 2</span></div>
+    <div id="dampingPlane" class="plane damp"></div>
 
-    <div class="series"><span>Bend/Tension Mod</span><span>Layer 1 / layer 2</span></div>
-    <div id="tensionModPlane" class="plane tensionmod dual">
-      <div class="divider"></div>
-    </div>
+    <div class="series"><span>Bend/Tension Mod</span><span>Layers 1 + 2</span></div>
+    <div id="tensionModPlane" class="plane tensionmod"></div>
   </div>
 
   <div class="controls">
