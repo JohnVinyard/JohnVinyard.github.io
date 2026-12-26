@@ -2048,7 +2048,7 @@ function drawScope() {
 }
 
 // The menu drawer, holding every control besides the planes, the tabs and the
-// record button. It stays open while adjusting controls, and closes on
+// header's scope view and record buttons. It stays open while adjusting controls, and closes on
 // entering a play mode.
 function wireDrawer() {
   const menuBtn = document.getElementById('menuBtn');
