@@ -51,6 +51,7 @@
       --scope-ink: var(--petrol);
 
       --display: Archivo, system-ui, sans-serif;
+      --header-h: 56px;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -82,7 +83,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 0 max(5vw, 16px) 64px;
+      /* top: the fixed header, plus a strip of open page for the scope */
+      padding: calc(var(--header-h) + 56px) max(5vw, 16px) 64px;
       overflow-x: clip;
     }
     h1, h2, h3, h4 {
@@ -114,50 +116,97 @@
       color: var(--soft);
     }
 
-    /* --- page header + tabs ------------------------------------------- */
-    .masthead {
-      width: 100%;
-      max-width: 900px;
-      padding: 32px 0 24px;
+    /* --- page header ---------------------------------------------------
+       Small and fixed: menu button, title, record button. Translucent, so
+       the scope and the scrolling page show through. */
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 30;
+      height: var(--header-h);
+      padding: 0 8px;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: end;
-      gap: 16px;
-      border-bottom: 1.5px solid var(--ink);
-      position: relative;
-      isolation: isolate; /* keeps #scope's z-index: -1 within the header */
+      align-items: center;
+      gap: 8px;
+      background: color-mix(in srgb, var(--bg) 70%, transparent);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
     }
-    /* The output scope: a faint backdrop to the whole header, the full width
-       of the window and running on a little past the rule before fading out. */
+    .topbar h1 { flex: 1; font-size: clamp(13px, 2.4vw, 18px); }
+    .icon-btn {
+      flex: none;
+      width: 44px;
+      padding: 0;
+      border: none;
+      display: grid;
+      place-items: center;
+    }
+    .icon-btn:hover { background: transparent; color: var(--ink); }
+    .icon-btn svg { width: 24px; height: 24px; }
+    #menuBtn[aria-expanded="false"] .icon-close,
+    #menuBtn[aria-expanded="true"] .icon-menu,
+    #recordBtn.recording .icon-record,
+    #recordBtn:not(.recording) .icon-stop { display: none; }
+    #recordBtn:not(.recording) { color: var(--verm); }
+
+    /* --- menu drawer: every control that isn't a control plane. Hangs below
+       the header, so the menu and record buttons stay in reach. Where it
+       would cover the planes a scrim goes behind it (a tap there closes it);
+       on wider windows it sits beside them, so they stay playable. */
+    #drawer {
+      position: fixed;
+      top: var(--header-h);
+      bottom: 0;
+      left: 0;
+      z-index: 20;
+      width: min(340px, calc(100vw - 48px));
+      padding: 20px 20px 32px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--bg);
+      border-right: 1.5px solid var(--ink);
+      transition: transform 0.2s ease;
+    }
+    /* visibility, not just the offset, so it's out of the tab order too;
+       delayed only when closing, since a hidden drawer can't take focus */
+    #drawer:not(.open) {
+      transform: translateX(-100%);
+      visibility: hidden;
+      transition: transform 0.2s ease, visibility 0s 0.2s;
+    }
+    #drawer-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(0,0,0,.4);
+    }
+    #drawer:not(.open) + #drawer-scrim { display: none; }
+    @media (min-width: 1260px) {
+      #drawer-scrim { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #drawer, #drawer:not(.open) { transition: none; }
+    }
+
+    /* The output scope: a faint backdrop to the top of the page, behind the
+       header and running on a little past it before fading out. */
     #scope {
       position: absolute;
       z-index: -1;
       top: 0;
-      left: calc(50% - 50vw);
-      width: 100vw;
-      height: calc(100% + 24px);
+      left: 0;
+      width: 100%;
+      height: calc(var(--header-h) + 80px);
       opacity: 0.35;
       pointer-events: none;
       -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
       mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
     }
     /* icon of the view it switches *to* (data-mode is the current one) */
-    #scopeModeBtn {
-      width: 44px;
-      padding: 0;
-      border: none;
-      display: grid;
-      place-items: center;
-      color: var(--ink);
-      opacity: 0.55;
-    }
-    #scopeModeBtn:hover, #scopeModeBtn:focus-visible { background: transparent; color: var(--ink); opacity: 1; }
-    #scopeModeBtn svg { width: 22px; height: 22px; }
     #scopeModeBtn[data-mode="waveform"] .icon-waveform,
     #scopeModeBtn[data-mode="spectrogram"] .icon-spectrogram { display: none; }
-    .masthead h1 { font-size: clamp(30px, 5.4vw, 48px); }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tabs { display: flex; flex-direction: column; gap: 8px; }
     .tab-btn {
       background: transparent;
       color: var(--ink);
@@ -229,21 +278,22 @@
     .plane.tensionmod { --field: var(--tension-field); --mark: var(--tension-mark); }
 
     .controls {
-      width: 100%;
-      max-width: 560px;
-      margin-top: 32px;
-      padding-top: 24px;
+      margin-top: 24px;
+      padding-top: 20px;
       border-top: 1.5px solid var(--ink);
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px 24px;
+      gap: 16px;
+    }
+    .controls .row.inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
     }
     .controls .row {
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .controls .row.full { grid-column: 1 / -1; }
     .controls label {
       font-size: 13px;
       font-weight: 600;
@@ -257,9 +307,6 @@
     .controls label span, #ar-panel label span, .motion-sliders label span {
       font-variant-numeric: tabular-nums;
       color: var(--soft);
-    }
-    @media (max-width: 480px) {
-      .controls { grid-template-columns: minmax(0, 1fr); }
     }
     input[type="range"] {
       width: 100%;
@@ -321,17 +368,12 @@
       border-width: 1.5px;
     }
     .buttons {
-      width: 100%;
-      max-width: 560px;
-      margin-top: 32px;
+      margin-top: 24px;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 10px;
     }
-    .buttons .group-label {
-      flex-basis: 100%;
-      margin-top: 8px;
-    }
+    .buttons .group-label { margin-top: 8px; }
 
     /* Shown only while the browser is holding audio suspended (main.js's
        renderAudioHint). Above the full-screen overlays, and never in the way
@@ -811,24 +853,118 @@
   </style>
 </head>
 <body>
-  <header class="masthead">
+  <header class="topbar">
+    <button id="menuBtn" class="icon-btn" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="drawer">
+      <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+      <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
     <h1>Stacked Damped Harmonic Oscillators</h1>
+    <button id="recordBtn" class="icon-btn" aria-label="Record" title="Record">
+      <svg class="icon-record" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="12" cy="12" r="6" fill="currentColor"/>
+      </svg>
+      <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12"/>
+      </svg>
+    </button>
+  </header>
+
+  <aside id="drawer" aria-label="Menu" tabindex="-1">
     <nav class="tabs" aria-label="Views">
       <button class="tab-btn active" data-tab="play">Play</button>
       <button class="tab-btn" data-tab="params">Parameters</button>
       <button class="tab-btn" data-tab="library">Saved</button>
     </nav>
-    <button id="scopeModeBtn" data-mode="waveform" aria-label="Show spectrogram" title="Show spectrogram">
-      <svg class="icon-waveform" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M1 11h3l2.5-7 4 14 4-11 2 4H21"/>
-      </svg>
-      <svg class="icon-spectrogram" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
-        <path d="M2 16h3v4H2zM7 12h3v8H7zM12 15h3v5h-3zM17 9h3v11h-3z"/>
-        <path opacity=".5" d="M2 11h3v4H2zM7 6h3v5H7zM12 10h3v4h-3zM17 4h3v4h-3z"/>
-      </svg>
-    </button>
-    <canvas id="scope" aria-hidden="true"></canvas>
-  </header>
+
+    <div class="controls">
+      <div class="row">
+        <label>Randomization strategy</label>
+        <select id="strategySelect">
+          <option value="random">Fully random</option>
+          <option value="physical">Physically plausible</option>
+          <option value="harp">Harp</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>Energy injection</label>
+        <select id="excitationModeSelect">
+          <option value="sustained">Sustained (hold)</option>
+          <option value="impulse">Strike (pluck)</option>
+          <option value="pulse">Bow (pulse train)</option>
+          <option value="noise">Wind (noise)</option>
+          <option value="learned" disabled>Learned (trained instrument)</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>Pulse rate (bow mode) <span id="pulseRateLabel">100 Hz</span></label>
+        <input id="pulseRateSlider" type="range" min="20" max="400" step="1" value="100" />
+      </div>
+      <div class="row">
+        <label>Nodes per layer</label>
+        <select id="nodeCountSelect">
+          <option value="8">8</option>
+          <option value="16">16</option>
+          <option value="32">32</option>
+          <option value="64">64</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>Input gain <span id="inputGainLabel">0 dB</span></label>
+        <input id="inputGainSlider" type="range" min="-40" max="20" step="0.5" value="0"
+               title="Scales every force driving the instrument, before each node's tanh saturation. Lower it if an instrument trained at quieter levels distorts here; unlike Volume, which comes after the saturation, this changes how hard it's driven (and, with it, how deep layer 1's FM on layer 2 is)." />
+      </div>
+      <div class="row">
+        <label>Volume</label>
+        <input id="volumeSlider" type="range" min="0" max="10" step="0.05" value="0.6" />
+      </div>
+      <div class="row">
+        <label>Routing sparsity <span id="sparsityLabel">0.50</span></label>
+        <input id="sparsitySlider" type="range" min="0" max="0.95" step="0.01" value="0.5" />
+      </div>
+      <div class="row">
+        <label>Mod depth <span id="modDepthLabel">1.00</span></label>
+        <input id="modDepthSlider" type="range" min="0.1" max="10" step="0.05" value="1" />
+      </div>
+      <div class="row">
+        <label>Decay bias (sustain &harr; percussive) <span id="dampBiasLabel">0.00</span></label>
+        <input id="dampBiasSlider" type="range" min="-1" max="1" step="0.05" value="0"
+               title="Shifts future randomization toward longer sustains (negative) or shorter, more percussive decays (positive). Only affects the next Randomize -- not whatever's currently playing." />
+      </div>
+      <div class="row">
+        <label>Reverb mix</label>
+        <input id="reverbMixSlider" type="range" min="0" max="1" step="0.01" value="0" />
+      </div>
+      <div class="row inline">
+        <label for="scopeModeBtn">Scope view</label>
+        <button id="scopeModeBtn" class="icon-btn" data-mode="waveform" aria-label="Show spectrogram" title="Show spectrogram">
+          <svg class="icon-waveform" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 11h3l2.5-7 4 14 4-11 2 4H21"/>
+          </svg>
+          <svg class="icon-spectrogram" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
+            <path d="M2 16h3v4H2zM7 12h3v8H7zM12 15h3v5h-3zM17 9h3v11h-3z"/>
+            <path opacity=".5" d="M2 11h3v4H2zM7 6h3v5H7zM12 10h3v4h-3zM17 4h3v4h-3z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button id="randomizeBtn">Randomize</button>
+      <button id="savePresetBtn">Save preset</button>
+      <div class="series group-label"><span>Play modes</span></div>
+      <button id="enterArBtn">Enter AR Mode</button>
+      <button id="enterFullscreenBtn">Full-Screen Play</button>
+      <button id="enterMotionBtn" hidden>Motion Play</button>
+    </div>
+  </aside>
+  <div id="drawer-scrim"></div>
+
+  <canvas id="scope" aria-hidden="true"></canvas>
 
   <div id="tab-play" class="tab-content">
 
@@ -841,76 +977,6 @@
 
     <div class="series"><span>Bend/Tension Mod</span><span>Layers 1 + 2</span></div>
     <div id="tensionModPlane" class="plane tensionmod"></div>
-  </div>
-
-  <div class="controls">
-    <div class="row full">
-      <label>Randomization strategy</label>
-      <select id="strategySelect">
-        <option value="random">Fully random</option>
-        <option value="physical">Physically plausible</option>
-        <option value="harp">Harp</option>
-      </select>
-    </div>
-    <div class="row">
-      <label>Energy injection</label>
-      <select id="excitationModeSelect">
-        <option value="sustained">Sustained (hold)</option>
-        <option value="impulse">Strike (pluck)</option>
-        <option value="pulse">Bow (pulse train)</option>
-        <option value="noise">Wind (noise)</option>
-        <option value="learned" disabled>Learned (trained instrument)</option>
-      </select>
-    </div>
-    <div class="row">
-      <label>Pulse rate (bow mode) <span id="pulseRateLabel">100 Hz</span></label>
-      <input id="pulseRateSlider" type="range" min="20" max="400" step="1" value="100" />
-    </div>
-    <div class="row">
-      <label>Nodes per layer</label>
-      <select id="nodeCountSelect">
-        <option value="8">8</option>
-        <option value="16">16</option>
-        <option value="32">32</option>
-        <option value="64">64</option>
-      </select>
-    </div>
-    <div class="row">
-      <label>Input gain <span id="inputGainLabel">0 dB</span></label>
-      <input id="inputGainSlider" type="range" min="-40" max="20" step="0.5" value="0"
-             title="Scales every force driving the instrument, before each node's tanh saturation. Lower it if an instrument trained at quieter levels distorts here; unlike Volume, which comes after the saturation, this changes how hard it's driven (and, with it, how deep layer 1's FM on layer 2 is)." />
-    </div>
-    <div class="row">
-      <label>Volume</label>
-      <input id="volumeSlider" type="range" min="0" max="10" step="0.05" value="0.6" />
-    </div>
-    <div class="row">
-      <label>Routing sparsity <span id="sparsityLabel">0.50</span></label>
-      <input id="sparsitySlider" type="range" min="0" max="0.95" step="0.01" value="0.5" />
-    </div>
-    <div class="row">
-      <label>Mod depth <span id="modDepthLabel">1.00</span></label>
-      <input id="modDepthSlider" type="range" min="0.1" max="10" step="0.05" value="1" />
-    </div>
-    <div class="row">
-      <label>Decay bias (sustain &harr; percussive) <span id="dampBiasLabel">0.00</span></label>
-      <input id="dampBiasSlider" type="range" min="-1" max="1" step="0.05" value="0"
-             title="Shifts future randomization toward longer sustains (negative) or shorter, more percussive decays (positive). Only affects the next Randomize -- not whatever's currently playing." />
-    </div>
-    <div class="row">
-      <label>Reverb mix</label>
-      <input id="reverbMixSlider" type="range" min="0" max="1" step="0.01" value="0" />
-    </div>
-  </div>
-
-  <div class="buttons">
-    <button id="randomizeBtn">Randomize</button>
-    <button id="savePresetBtn">Save preset</button>
-    <button id="recordBtn">Record</button>
-    <div class="series group-label"><span>Play modes</span></div>
-    <button id="enterArBtn">Enter AR Mode</button>
-    <button id="enterFullscreenBtn">Full-Screen Play</button>
-    <button id="enterMotionBtn" hidden>Motion Play</button>
   </div>
 
   </div>
@@ -948,12 +1014,12 @@
 
     <div class="library">
       <section id="saved-presets">
-        <p id="presetEmpty" class="library-note">No presets yet. Use <strong>Save preset</strong> on the Play tab to keep the current instrument.</p>
+        <p id="presetEmpty" class="library-note">No presets yet. Use <strong>Save preset</strong> in the menu to keep the current instrument.</p>
         <ul id="presetList" class="library-list"></ul>
       </section>
       <section id="saved-performances" hidden>
         <p class="library-note">A performance is the instrument as it was when recording started, plus every strike/pluck you played (Strike excitation mode, or a trained instrument). Continuous excitation, damping and tension-mod gestures aren't recorded yet.</p>
-        <p id="performanceEmpty" class="library-note">No performances yet. Use <strong>Record</strong> on the Play tab.</p>
+        <p id="performanceEmpty" class="library-note">No performances yet. Use the record button at the top right.</p>
         <ul id="performanceList" class="library-list"></ul>
       </section>
       <p id="storageUsage" class="library-note"></p>

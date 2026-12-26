@@ -1195,7 +1195,7 @@ async function setupAudio() {
 }
 
 // Copies a decoded instrument's surrounding settings (decodeShareState's
-// result) into `state` and the Play tab's controls -- not its audio params,
+// result) into `state` and the menu's controls -- not its audio params,
 // which need the worklet (see ensureAudio's `loadedShare` branch and
 // applyInstrument).
 function syncControlsFromShare(share) {
@@ -1360,7 +1360,9 @@ function renderRecordButton() {
   const btn = document.getElementById('recordBtn');
   if (!btn) return;
   btn.classList.toggle('recording', !!recording);
-  btn.textContent = recording ? `Stop recording (${recording.events.length})` : 'Record';
+  // icon-only (index.html swaps the icon on .recording), so the text goes here
+  btn.setAttribute('aria-label', recording ? 'Stop recording' : 'Record');
+  btn.title = recording ? `Stop recording (${recording.events.length})` : 'Record';
 }
 
 async function startRecording() {
@@ -2045,6 +2047,32 @@ function drawScope() {
   draw();
 }
 
+// The menu drawer, holding every control besides the planes and the record
+// button. It stays open while adjusting controls, and closes on anything that
+// takes the visitor elsewhere: switching view, or entering a play mode.
+function wireDrawer() {
+  const menuBtn = document.getElementById('menuBtn');
+  const drawer = document.getElementById('drawer');
+  const isOpen = () => drawer.classList.contains('open');
+  const setOpen = (open) => {
+    if (open === isOpen()) return;
+    const hadFocus = drawer.contains(document.activeElement);
+    drawer.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    if (open) drawer.focus();
+    else if (hadFocus) menuBtn.focus();
+  };
+
+  menuBtn.addEventListener('click', () => setOpen(!isOpen()));
+  document.getElementById('drawer-scrim').addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  });
+  drawer.addEventListener('click', (e) => {
+    if (e.target.closest('.tab-btn, #enterArBtn, #enterFullscreenBtn, #enterMotionBtn')) setOpen(false);
+  });
+}
+
 function wireTabs() {
   const buttons = document.querySelectorAll('.tab-btn');
   const panels = {
@@ -2157,6 +2185,7 @@ function wireMotionMode() {
 
 async function wireControls() {
   wireAudioUnlock();
+  wireDrawer();
   wireTabs();
   wireSubtabs();
   wireLibrary();
