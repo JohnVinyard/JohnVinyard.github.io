@@ -2047,9 +2047,9 @@ function drawScope() {
   draw();
 }
 
-// The menu drawer, holding every control besides the planes and the record
-// button. It stays open while adjusting controls, and closes on anything that
-// takes the visitor elsewhere: switching view, or entering a play mode.
+// The menu drawer, holding every control besides the planes, the tabs and the
+// record button. It stays open while adjusting controls, and closes on
+// entering a play mode.
 function wireDrawer() {
   const menuBtn = document.getElementById('menuBtn');
   const drawer = document.getElementById('drawer');
@@ -2069,7 +2069,7 @@ function wireDrawer() {
     if (e.key === 'Escape') setOpen(false);
   });
   drawer.addEventListener('click', (e) => {
-    if (e.target.closest('.tab-btn, #enterArBtn, #enterFullscreenBtn, #enterMotionBtn')) setOpen(false);
+    if (e.target.closest('#enterArBtn, #enterFullscreenBtn, #enterMotionBtn')) setOpen(false);
   });
 }
 

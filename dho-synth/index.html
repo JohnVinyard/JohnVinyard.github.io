@@ -52,6 +52,7 @@
 
       --display: Archivo, system-ui, sans-serif;
       --header-h: 56px;
+      --drawer-w: 340px;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -83,8 +84,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      /* top: the fixed header, plus a strip of open page for the scope */
-      padding: calc(var(--header-h) + 56px) max(5vw, 16px) 64px;
+      padding: var(--header-h) max(5vw, 16px) 64px; /* top: the fixed header */
       overflow-x: clip;
     }
     h1, h2, h3, h4 {
@@ -117,8 +117,8 @@
     }
 
     /* --- page header ---------------------------------------------------
-       Small and fixed: menu button, title, record button. Translucent, so
-       the scope and the scrolling page show through. */
+       Small and fixed: menu button and record button. Translucent, and not
+       blurred, so the scope behind it stays legible through it. */
     .topbar {
       position: fixed;
       inset: 0 0 auto;
@@ -127,13 +127,10 @@
       padding: 0 8px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: color-mix(in srgb, var(--bg) 70%, transparent);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
+      justify-content: space-between;
+      background: color-mix(in srgb, var(--panel) 50%, transparent);
       border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
     }
-    .topbar h1 { flex: 1; font-size: clamp(13px, 2.4vw, 18px); }
     .icon-btn {
       flex: none;
       width: 44px;
@@ -151,16 +148,16 @@
     #recordBtn:not(.recording) { color: var(--verm); }
 
     /* --- menu drawer: every control that isn't a control plane. Hangs below
-       the header, so the menu and record buttons stay in reach. Where it
-       would cover the planes a scrim goes behind it (a tap there closes it);
-       on wider windows it sits beside them, so they stay playable. */
+       the header, so the menu and record buttons stay in reach. On small
+       windows it covers the page, with a scrim behind it (a tap there closes
+       it); on wider ones the page moves over, so it all stays usable. */
     #drawer {
       position: fixed;
       top: var(--header-h);
       bottom: 0;
       left: 0;
       z-index: 20;
-      width: min(340px, calc(100vw - 48px));
+      width: min(var(--drawer-w), calc(100vw - 48px));
       padding: 20px 20px 32px;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -182,31 +179,46 @@
       background: rgba(0,0,0,.4);
     }
     #drawer:not(.open) + #drawer-scrim { display: none; }
-    @media (min-width: 1260px) {
+    @media (min-width: 1000px) {
       #drawer-scrim { display: none; }
+      body:has(#drawer.open) { padding-left: calc(var(--drawer-w) + 32px); padding-right: 32px; }
     }
     @media (prefers-reduced-motion: reduce) {
       #drawer, #drawer:not(.open) { transition: none; }
     }
 
-    /* The output scope: a faint backdrop to the top of the page, behind the
-       header and running on a little past it before fading out. */
+    /* The output scope: a faint backdrop to the top of the page. Sized so its
+       middle sits just under the header's lower edge: half of it shows through
+       the header, the rest runs on behind the title and fades out. */
     #scope {
       position: absolute;
       z-index: -1;
       top: 0;
       left: 0;
       width: 100%;
-      height: calc(var(--header-h) + 80px);
+      height: calc(2 * var(--header-h) + 8px);
       opacity: 0.35;
       pointer-events: none;
       -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
       mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
     }
+    /* --- title + tabs --------------------------------------------------- */
+    .masthead {
+      width: 100%;
+      max-width: 900px;
+      padding: 32px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .masthead h1 { font-size: clamp(30px, 5.4vw, 48px); }
     /* icon of the view it switches *to* (data-mode is the current one) */
     #scopeModeBtn[data-mode="waveform"] .icon-waveform,
     #scopeModeBtn[data-mode="spectrogram"] .icon-spectrogram { display: none; }
-    .tabs { display: flex; flex-direction: column; gap: 8px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .tab-btn {
       background: transparent;
       color: var(--ink);
@@ -278,9 +290,6 @@
     .plane.tensionmod { --field: var(--tension-field); --mark: var(--tension-mark); }
 
     .controls {
-      margin-top: 24px;
-      padding-top: 20px;
-      border-top: 1.5px solid var(--ink);
       display: grid;
       gap: 16px;
     }
@@ -862,7 +871,6 @@
         <path d="M6 6l12 12M18 6L6 18"/>
       </svg>
     </button>
-    <h1>Stacked Damped Harmonic Oscillators</h1>
     <button id="recordBtn" class="icon-btn" aria-label="Record" title="Record">
       <svg class="icon-record" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -875,12 +883,6 @@
   </header>
 
   <aside id="drawer" aria-label="Menu" tabindex="-1">
-    <nav class="tabs" aria-label="Views">
-      <button class="tab-btn active" data-tab="play">Play</button>
-      <button class="tab-btn" data-tab="params">Parameters</button>
-      <button class="tab-btn" data-tab="library">Saved</button>
-    </nav>
-
     <div class="controls">
       <div class="row">
         <label>Randomization strategy</label>
@@ -965,6 +967,15 @@
   <div id="drawer-scrim"></div>
 
   <canvas id="scope" aria-hidden="true"></canvas>
+
+  <div class="masthead">
+    <h1>Stacked Damped Harmonic Oscillators</h1>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab-btn active" data-tab="play">Play</button>
+      <button class="tab-btn" data-tab="params">Parameters</button>
+      <button class="tab-btn" data-tab="library">Saved</button>
+    </nav>
+  </div>
 
   <div id="tab-play" class="tab-content">
 
