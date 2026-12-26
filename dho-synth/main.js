@@ -414,7 +414,7 @@ function physicalRouters(n1, n2, sparsity) {
 // same position -- so all three routers are diagonal, plus a small,
 // structured bleed onto neighboring strings in the force routers (see
 // harpRouter). There's nothing random to thin out, so the sparsity slider
-// is disabled under this strategy (see syncSparsityUI).
+// is disabled under this strategy (see syncStrategyUI).
 //
 // What's random is per *instrument*, not per node: where the ladder starts
 // and how wide it spans, the modulator:carrier ratio, FM depth, the decay
@@ -598,9 +598,14 @@ function randomizeAll() {
   return params;
 }
 
-// The sparsity slider only means something for strategies with
-// off-diagonal routing to thin out (see STRATEGIES' usesSparsity).
-function syncSparsityUI() {
+// Shows the current strategy on the Randomize button and in its menu. The
+// sparsity slider only means something for strategies with off-diagonal
+// routing to thin out (see STRATEGIES' usesSparsity).
+function syncStrategyUI() {
+  const select = document.getElementById('strategySelect');
+  select.value = state.strategy;
+  document.getElementById('strategyLabel').textContent = select.selectedOptions[0].textContent;
+
   const slider = document.getElementById('sparsitySlider');
   if (!slider) return;
   const enabled = STRATEGIES[state.strategy].usesSparsity;
@@ -1214,7 +1219,6 @@ function syncControlsFromShare(share) {
   state.modDepth = share.modDepth;
 
   byId('nodeCountSelect').value = share.n1;
-  byId('strategySelect').value = share.strategy;
   byId('excitationModeSelect').value = share.excitationMode;
   byId('excitationModeSelect').disabled = share.params.engine.type === 'resonator';
   byId('pulseRateSlider').value = share.pulseRate;
@@ -1305,7 +1309,7 @@ async function applyInstrument(instrument) {
   workletNode.port.postMessage({ type: 'setParams', params: lastParams });
   workletNode.port.postMessage({ type: 'setPulseRate', rate: state.pulseRate });
   syncExcitationModeUI();
-  syncSparsityUI();
+  syncStrategyUI();
   renderParamsPanel(lastParams);
   workletNode.parameters.get('masterGain').setValueAtTime(share.volume, audioCtx.currentTime);
   workletNode.parameters.get('modDepth').setValueAtTime(share.modDepth, audioCtx.currentTime);
@@ -2226,10 +2230,10 @@ async function wireControls() {
     syncControlsFromShare(loadedShare);
   }
 
-  syncSparsityUI();
+  syncStrategyUI();
   strategySelect.addEventListener('change', () => {
     state.strategy = strategySelect.value;
-    syncSparsityUI();
+    syncStrategyUI();
     randomizeAll();
   });
 

@@ -353,14 +353,13 @@
     button:disabled { opacity: 0.45; cursor: default; }
     button:disabled:hover { background: transparent; color: var(--ink); }
     button.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
-    button.secondary, #randomizeBtn { background: var(--petrol); border-color: var(--petrol); color: #fff; }
+    button.secondary { background: var(--petrol); border-color: var(--petrol); color: #fff; }
     button.highlight, #recordBtn.recording { background: var(--verm); border-color: var(--verm); color: #fff; }
     button.primary:hover, button.secondary:hover, button.highlight:hover,
-    #randomizeBtn:hover, #recordBtn.recording:hover {
+    #recordBtn.recording:hover {
       filter: brightness(1.1);
       transform: translateY(-1px);
     }
-    #randomizeBtn:hover { background: var(--petrol); color: #fff; }
     #recordBtn.recording:hover { background: var(--verm); color: #fff; }
     /* compact buttons (overlay toggles, list actions): regular width, no caps */
     button.small, .library-actions button, .ar-toggles button, #ar-reshuffle,
@@ -372,6 +371,45 @@
       padding: 0 12px;
       border-width: 1.5px;
     }
+    /* split button: the main part randomizes with the current strategy, the
+       arrow picks another. The arrow is a real <select>, invisible over the
+       icon, so it opens the platform's own picker. */
+    .split-btn {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 24px;
+    }
+    .split-btn > * { background: var(--petrol); color: #fff; transition: filter .15s; }
+    .split-btn > :hover { background: var(--petrol); color: #fff; filter: brightness(1.1); }
+    .split-btn button {
+      flex: 1;
+      min-height: 56px;
+      border: none;
+      border-radius: 2px 0 0 2px;
+    }
+    .split-btn button span {
+      display: block;
+      font: 500 13px Archivo, system-ui, sans-serif;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .split-btn-menu {
+      position: relative;
+      width: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 0 2px 2px 0;
+    }
+    .split-btn-menu svg { width: 22px; height: 22px; }
+    .split-btn-menu select {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .split-btn-menu:focus-within { outline: 3px solid var(--indigo); outline-offset: 3px; }
+
     .buttons {
       margin-top: 24px;
       display: flex;
@@ -888,15 +926,21 @@
   </header>
 
   <aside id="drawer" aria-label="Menu" tabindex="-1">
-    <div class="controls">
-      <div class="row">
-        <label>Randomization strategy</label>
-        <select id="strategySelect">
+    <div class="split-btn">
+      <button id="randomizeBtn">Randomize <span id="strategyLabel">Fully random</span></button>
+      <div class="split-btn-menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+        <select id="strategySelect" aria-label="Randomization strategy" title="Randomization strategy">
           <option value="random">Fully random</option>
           <option value="physical">Physically plausible</option>
           <option value="harp">Harp</option>
         </select>
       </div>
+    </div>
+
+    <div class="controls">
       <div class="row">
         <label>Energy injection</label>
         <select id="excitationModeSelect">
@@ -949,7 +993,6 @@
     </div>
 
     <div class="buttons">
-      <button id="randomizeBtn">Randomize</button>
       <button id="savePresetBtn">Save preset</button>
       <div class="series group-label"><span>Play modes</span></div>
       <button id="enterArBtn">Enter AR Mode</button>
