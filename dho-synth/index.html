@@ -417,6 +417,8 @@
       gap: 10px;
     }
     .buttons .group-label { margin-top: 8px; }
+    #midiOptions[hidden] { display: none; }
+    #midiStatus { margin: 0; font-size: 13px; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
 
     /* Shown only while the browser is holding audio suspended (main.js's
        renderAudioHint). Above the full-screen overlays, and never in the way
@@ -998,6 +1000,18 @@
       <button id="enterArBtn">Enter AR Mode</button>
       <button id="enterFullscreenBtn">Full-Screen Play</button>
       <button id="enterMotionBtn" hidden>Motion Play</button>
+      <div class="series group-label"><span>MIDI</span></div>
+      <button id="midiBtn">Enable MPC MIDI input</button>
+      <div id="midiOptions" class="controls" hidden>
+        <div class="row">
+          <label for="midiLayoutSelect">Pad notes</label>
+          <select id="midiLayoutSelect">
+            <option value="chromatic">Chromatic (36&ndash;51)</option>
+            <option value="classic">Classic MPC (37, 36, 42, 82&hellip;)</option>
+          </select>
+        </div>
+      </div>
+      <p id="midiStatus" role="status" hidden></p>
     </div>
   </aside>
   <div id="drawer-scrim"></div>

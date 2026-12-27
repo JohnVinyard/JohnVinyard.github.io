@@ -1608,14 +1608,14 @@ function tentWeights(x, n) {
 // may differ.
 function createPlane(elementId, getNodeCount, sendMessage, onCrossing) {
   const el = document.getElementById(elementId);
-  const pointers = new Map(); // id -> normalized x in [0, 1]
+  const pointers = new Map(); // id -> { x, level }: normalized x and pressure, both in [0, 1]
   const lastCell = new Map(); // id -> nearest node index, for onCrossing
 
   function computeWeights(n = getNodeCount()) {
     const weights = new Array(n).fill(0);
-    for (const x of pointers.values()) {
+    for (const { x, level } of pointers.values()) {
       const tent = tentWeights(x, n);
-      for (let j = 0; j < n; j++) weights[j] += tent[j];
+      for (let j = 0; j < n; j++) weights[j] += tent[j] * level;
     }
     return weights;
   }
@@ -1644,8 +1644,25 @@ function createPlane(elementId, getNodeCount, sendMessage, onCrossing) {
   // sources funnel through here, so there's exactly one path for weight
   // computation, message-sending and marker updates.
   function setPointer(id, x) {
-    pointers.set(id, x);
+    pointers.set(id, { x, level: 1 });
     checkCrossing(id, x);
+    send();
+  }
+
+  // The same for a discrete, pressure-sensitive hit (a MIDI pad). Unlike a
+  // crossing, it strikes only its own node(s), at its own level, so playing a
+  // second pad doesn't re-strike the ones still held.
+  function press(id, x, level) {
+    pointers.set(id, { x, level });
+    if (onCrossing) onCrossing(tentWeights(x, getNodeCount()).map((w) => w * level));
+    send();
+  }
+
+  // Changes how hard an already active point is pressing, without striking.
+  function setLevel(id, level) {
+    const p = pointers.get(id);
+    if (!p) return;
+    p.level = level;
     send();
   }
 
@@ -1679,6 +1696,8 @@ function createPlane(elementId, getNodeCount, sendMessage, onCrossing) {
 
   return {
     setPointer,
+    press,
+    setLevel,
     clearPointer,
     clearPointers: () => {
       pointers.clear();
@@ -2187,6 +2206,54 @@ function wireMotionMode() {
   });
 }
 
+// MIDI pad input (midi-input.js), loaded the first time it's enabled. It
+// plays the energy plane alongside every other input, so unlike the play
+// modes it's a toggle with no overlay of its own.
+const MIDI_LAYOUT_KEY = 'dho-synth:midi-layout';
+
+function wireMidiInput() {
+  const btn = document.getElementById('midiBtn');
+  const options = document.getElementById('midiOptions');
+  const layoutSelect = document.getElementById('midiLayoutSelect');
+  const status = document.getElementById('midiStatus');
+  let midiModule = null;
+  let enabled = false;
+
+  // storage can be blocked outright; the choice then just isn't remembered
+  try {
+    const saved = localStorage.getItem(MIDI_LAYOUT_KEY);
+    if ([...layoutSelect.options].some((o) => o.value === saved)) layoutSelect.value = saved;
+  } catch (err) { /* keep the default */ }
+  layoutSelect.addEventListener('change', () => {
+    try { localStorage.setItem(MIDI_LAYOUT_KEY, layoutSelect.value); } catch (err) { /* as above */ }
+  });
+
+  const onStatus = (text) => {
+    status.textContent = text;
+    status.hidden = false;
+  };
+
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; // while the browser asks for permission
+    try {
+      if (enabled) {
+        midiModule.stopMidi();
+        enabled = false;
+        status.hidden = true;
+      } else {
+        midiModule = midiModule || await import('./midi-input.js');
+        await midiModule.startMidi({ getLayout: () => layoutSelect.value, onStatus });
+        enabled = true;
+      }
+    } catch (err) {
+      onStatus(err.message);
+    }
+    btn.disabled = false;
+    btn.textContent = enabled ? 'Disable MPC MIDI input' : 'Enable MPC MIDI input';
+    options.hidden = !enabled;
+  });
+}
+
 async function wireControls() {
   wireAudioUnlock();
   wireDrawer();
@@ -2196,6 +2263,7 @@ async function wireControls() {
   wireARMode();
   wireFullscreenMode();
   wireMotionMode();
+  wireMidiInput();
 
   const randomizeBtn = document.getElementById('randomizeBtn');
   const nodeCountSelect = document.getElementById('nodeCountSelect');
