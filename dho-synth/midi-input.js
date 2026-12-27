@@ -18,12 +18,28 @@ const LAYOUTS = {
   classic: [37, 36, 42, 82, 40, 38, 46, 44, 48, 47, 45, 43, 49, 55, 51, 53],
 };
 
+const MESSAGE_NAMES = {
+  0x80: 'note off', 0x90: 'note on', 0xa0: 'poly pressure', 0xb0: 'CC',
+  0xc0: 'program', 0xd0: 'channel pressure', 0xe0: 'pitch bend',
+};
+
+function formatMessage(data) {
+  const [status, ...rest] = data;
+  if (status >= 0xf0) {
+    const hex = Array.from(data.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join(' ');
+    return `system ${hex}${data.length > 12 ? '…' : ''}`;
+  }
+  return `ch ${(status & 0x0f) + 1} ${MESSAGE_NAMES[status & 0xf0] ?? status} ${rest.join(' ')}`;
+}
+
 let session = null;
 
 // Resolves once MIDI access is granted; rejects with a displayable message.
 // `getLayout` returns a key of LAYOUTS; `onStatus` gets a line of text
-// whenever there's something new to show.
-export async function startMidi({ getLayout, onStatus }) {
+// whenever there's something new to show. `log` (temporary, for debugging)
+// gets a line for every message received, before any filtering, saying what
+// was done with it.
+export async function startMidi({ getLayout, onStatus, log = () => {} }) {
   if (session) return;
   if (!navigator.requestMIDIAccess) {
     throw new Error("This browser doesn't support MIDI. Try Chrome, Edge or Firefox.");
@@ -43,40 +59,68 @@ export async function startMidi({ getLayout, onStatus }) {
     if (held.delete(id)) plane.clearPointer(id);
   }
 
+  // Returns what was done with the message, for the log.
   function onMessage(input, data) {
     const [status, note, value] = data;
     const type = status & 0xf0;
-    if (type === 0xf0 || (status & 0x0f) !== CHANNEL - 1) return;
+    if (type === 0xf0) return 'ignored: system message';
+    if ((status & 0x0f) !== CHANNEL - 1) return `ignored: not channel ${CHANNEL}`;
 
     // One controller can show up as several ports that repeat each other (an
     // MPC Studio has three), so a held note belongs to the port it first came
     // from, and other ports' copies of it are ignored.
     const id = `midi-${note}`;
-    if (type !== 0xd0 && held.has(id) && held.get(id) !== input) return;
+    if (type !== 0xd0 && held.has(id) && held.get(id) !== input) return 'ignored: held on another port';
 
     if (type === 0x90 && value > 0) {
       const n = bridge.state.n1;
       const pad = LAYOUTS[getLayout()].indexOf(note);
       if (!PAD_COUNTS.includes(n)) {
         onStatus(`Pads need 8 or 16 nodes per layer (this has ${n}).`);
-      } else if (pad < 0) {
-        onStatus(`Note ${note} isn't in this pad layout.`);
-      } else if (pad >= n) {
-        onStatus(`Pad ${pad + 1} is unused with ${n} nodes.`);
-      } else {
-        held.set(id, input);
-        plane.press(id, (pad + 0.5) / n, value / 127);
-        onStatus(`Pad ${pad + 1}, note ${note}, velocity ${value}`);
+        return `ignored: ${n} nodes`;
       }
-    } else if (type === 0x80 || type === 0x90) {
+      if (pad < 0) {
+        onStatus(`Note ${note} isn't in this pad layout.`);
+        return `ignored: not in ${getLayout()} layout`;
+      }
+      if (pad >= n) {
+        onStatus(`Pad ${pad + 1} is unused with ${n} nodes.`);
+        return `ignored: pad ${pad + 1} of ${n}`;
+      }
+      held.set(id, input);
+      plane.press(id, (pad + 0.5) / n, value / 127);
+      onStatus(`Pad ${pad + 1}, note ${note}, velocity ${value}`);
+      return `pressed node ${pad + 1} (${bridge.state.excitationMode}, audio ${bridge.getAudioContext()?.state ?? 'none'})`;
+    }
+    if (type === 0x80 || type === 0x90) {
+      if (!held.has(id)) return 'ignored: not held';
       release(id); // a note-on at velocity 0 is a note-off
-    } else if (type === 0xa0) {
+      return 'released';
+    }
+    if (type === 0xa0) {
       plane.setLevel(id, value / 127);
-    } else if (type === 0xd0) {
+      return 'pressure';
+    }
+    if (type === 0xd0) {
       // channel pressure: one value (the first data byte) for every held pad
       for (const [heldId, from] of held) {
         if (from === input) plane.setLevel(heldId, note / 127);
       }
+      return 'pressure';
+    }
+    return 'ignored: not a pad message';
+  }
+
+  function receive(input, data) {
+    let result;
+    try {
+      result = onMessage(input, data);
+    } catch (err) {
+      result = `error: ${err.message}`;
+      throw err;
+    } finally {
+      // clock and active sensing arrive constantly and would bury the rest
+      if (data[0] !== 0xf8 && data[0] !== 0xfe) log(`${input.name}: ${formatMessage(data)} → ${result}`);
     }
   }
 
@@ -84,7 +128,7 @@ export async function startMidi({ getLayout, onStatus }) {
   function syncInputs() {
     const inputs = [...access.inputs.values()].filter((i) => i.state === 'connected');
     for (const input of inputs) {
-      input.onmidimessage = (e) => onMessage(input, e.data);
+      input.onmidimessage = (e) => receive(input, e.data);
     }
     for (const [id, from] of [...held]) {
       if (from.state !== 'connected') release(id);
@@ -108,7 +152,10 @@ export async function startMidi({ getLayout, onStatus }) {
     known = ids;
     describe(inputs);
   }
-  access.onstatechange = refresh;
+  access.onstatechange = (e) => {
+    if (e.port?.type === 'input') log(`${e.port.name}: port ${e.port.state}, ${e.port.connection}`);
+    refresh();
+  };
 
   session = {
     stop() {
@@ -121,6 +168,14 @@ export async function startMidi({ getLayout, onStatus }) {
     },
   };
   refresh();
+  // Listening opens a port implicitly but hides any failure, such as another
+  // program holding it, so ask again out loud.
+  for (const input of access.inputs.values()) {
+    input.open().then(
+      () => log(`${input.name}: listening`),
+      (err) => log(`${input.name}: couldn't open (${err.message || err})`),
+    );
+  }
 }
 
 export function stopMidi() {

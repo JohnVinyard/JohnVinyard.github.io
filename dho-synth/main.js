@@ -2233,6 +2233,15 @@ function wireMidiInput() {
     status.hidden = false;
   };
 
+  // temporary: a running log of what arrives, newest first
+  const logEl = document.getElementById('midiLog');
+  const log = (text) => {
+    const line = document.createElement('div');
+    line.textContent = `${(performance.now() / 1000).toFixed(2)} ${text}`;
+    logEl.prepend(line);
+    while (logEl.childNodes.length > 100) logEl.lastChild.remove();
+  };
+
   btn.addEventListener('click', async () => {
     btn.disabled = true; // while the browser asks for permission
     try {
@@ -2242,7 +2251,7 @@ function wireMidiInput() {
         status.hidden = true;
       } else {
         midiModule = midiModule || await import('./midi-input.js');
-        await midiModule.startMidi({ getLayout: () => layoutSelect.value, onStatus });
+        await midiModule.startMidi({ getLayout: () => layoutSelect.value, onStatus, log });
         enabled = true;
       }
     } catch (err) {
@@ -2251,6 +2260,7 @@ function wireMidiInput() {
     btn.disabled = false;
     btn.textContent = enabled ? 'Disable MPC MIDI input' : 'Enable MPC MIDI input';
     options.hidden = !enabled;
+    logEl.hidden = !enabled;
   });
 }
 
